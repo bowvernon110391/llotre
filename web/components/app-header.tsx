@@ -16,7 +16,8 @@ export function AppHeader({
 }) {
   return (
     <header
-      className={`flex h-12 shrink-0 items-center gap-2 px-3 text-white ${
+      // relative z-20: header popovers (filter, activity, bell…) must paint above the board canvas
+      className={`relative z-20 flex h-12 shrink-0 items-center gap-2 px-3 text-white ${
         translucent ? "bg-black/25 backdrop-blur-sm" : "bg-trello-dark"
       }`}
     >
