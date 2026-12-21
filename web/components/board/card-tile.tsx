@@ -13,6 +13,7 @@ import { stopDrag } from "@/lib/stop-drag";
 import { Avatar } from "@/components/avatar";
 import { CheckSquareIcon, ClockIcon, CommentIcon, PaperclipIcon, PencilIcon, TextIcon } from "@/components/icons";
 import { CompleteToggle } from "@/components/card/complete-toggle";
+import { TileChecklists, toggleChecklistExpanded, useChecklistExpanded } from "./tile-checklists";
 
 function CardBody({ card, interactive = true }: { card: Card; interactive?: boolean }) {
   const labels = useCardLabels(card.id);
@@ -20,6 +21,7 @@ function CardBody({ card, interactive = true }: { card: Card; interactive?: bool
   const members = useBoard((s) => s.members);
   const [done, total, comments, attachments] = useCardBadges(card.id);
   const viewers = useCardViewers(card.id);
+  const expanded = useChecklistExpanded(card.id);
   const due = card.due_date ? new Date(card.due_date) : null;
   const dueClass = !due
     ? ""
@@ -86,10 +88,34 @@ function CardBody({ card, interactive = true }: { card: Card; interactive?: bool
             </span>
           ) : null}
           {total ? (
-            <span className={`flex items-center gap-1 rounded px-1 py-0.5 ${done === total ? "bg-green-600 text-white" : ""}`}>
-              <CheckSquareIcon className="h-3.5 w-3.5" />
-              {done}/{total}
-            </span>
+            interactive ? (
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-label={`Checklist ${done} of ${total} done — ${expanded ? "hide" : "show"} items`}
+                title={expanded ? "Hide checklist" : "Show checklist"}
+                {...stopDrag}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleChecklistExpanded(card.id);
+                }}
+                className={`flex items-center gap-1 rounded px-1 py-0.5 transition ${
+                  done === total
+                    ? "bg-green-600 text-white hover:bg-green-700"
+                    : expanded
+                      ? "bg-slate-200 dark:bg-slate-700"
+                      : "hover:bg-slate-200 dark:hover:bg-slate-700"
+                }`}
+              >
+                <CheckSquareIcon className="h-3.5 w-3.5" />
+                {done}/{total}
+              </button>
+            ) : (
+              <span className={`flex items-center gap-1 rounded px-1 py-0.5 ${done === total ? "bg-green-600 text-white" : ""}`}>
+                <CheckSquareIcon className="h-3.5 w-3.5" />
+                {done}/{total}
+              </span>
+            )
           ) : null}
           {memberIds.length ? (
             <span className="ml-auto flex -space-x-1">
@@ -100,6 +126,7 @@ function CardBody({ card, interactive = true }: { card: Card; interactive?: bool
           ) : null}
         </div>
       ) : null}
+      {interactive && total && expanded ? <TileChecklists cardId={card.id} /> : null}
     </>
   );
 }
