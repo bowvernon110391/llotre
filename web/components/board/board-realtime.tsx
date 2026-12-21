@@ -22,7 +22,7 @@ type BroadcastPayload = {
  * Subscribes to the private `board:{id}` channel:
  *  - DB-trigger broadcasts (realtime.broadcast_changes) -> applyPatch (with echo hold)
  *  - presence: who is on the board and which card they have open
- *  - after a reconnect, refetches the whole snapshot to close any gap
+ *  - after a reconnect or when the hidden (Activity) route is shown again, refetches the snapshot
  */
 export function BoardRealtime({ profile }: { profile: Me }) {
   const router = useRouter();
@@ -32,6 +32,9 @@ export function BoardRealtime({ profile }: { profile: Me }) {
   const cardId = useSearchParams().get("card");
   const channelRef = useRef<RealtimeChannel | null>(null);
   const cardRef = useRef<string | null>(cardId);
+  // Survives Activity hide/show (cacheComponents keeps the route mounted but tears down
+  // effects while hidden, e.g. on /settings), so a rejoin after that also resyncs.
+  const joinedBefore = useRef(false);
   const removed = useBoard((s) => s.removed);
 
   useEffect(() => {
@@ -45,7 +48,6 @@ export function BoardRealtime({ profile }: { profile: Me }) {
     const supabase = getSupabaseBrowser();
     const apply = (p: Patch) => boardState().applyPatch(p);
     setPendingFlush(apply);
-    let joinedOnce = false;
     let disposed = false;
 
     async function onRow(payload: BroadcastPayload) {
@@ -117,8 +119,9 @@ export function BoardRealtime({ profile }: { profile: Me }) {
               avatar_url: profile.avatar_url,
               card_id: cardRef.current,
             } satisfies PresenceUser);
-            if (joinedOnce) await resync(); // reconnect: close the gap
-            joinedOnce = true;
+            // reconnect, or route shown again after being hidden: close the gap
+            if (joinedBefore.current) await resync();
+            joinedBefore.current = true;
           } else if (status === "CHANNEL_ERROR" && err) {
             console.warn("realtime channel error", err.message);
           }
