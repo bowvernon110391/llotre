@@ -7,7 +7,15 @@ import { attachmentUrl, deleteAttachment, formatBytes, isImage, setCoverImage } 
 import type { Card } from "@/lib/types";
 import { PaperclipIcon } from "@/components/icons";
 
-export function AttachmentsSection({ card, onAdd }: { card: Card; onAdd: () => void }) {
+export function AttachmentsSection({
+  card,
+  onAdd,
+  onView,
+}: {
+  card: Card;
+  onAdd: () => void;
+  onView: (src: string, alt: string) => void;
+}) {
   const attachments = useAttachments(card.id);
   if (!attachments.length) return null;
 
@@ -28,7 +36,12 @@ export function AttachmentsSection({ card, onAdd }: { card: Card; onAdd: () => v
                 href={attachmentUrl(a.id)}
                 target={img ? "_blank" : undefined}
                 rel="noreferrer"
-                className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded bg-slate-200 text-xs font-semibold uppercase text-slate-500 dark:bg-slate-700"
+                onClick={(e) => {
+                  if (!img) return;
+                  e.preventDefault();
+                  onView(attachmentUrl(a.id), a.filename);
+                }}
+                className="flex h-16 w-24 cursor-zoom-in shrink-0 items-center justify-center overflow-hidden rounded bg-slate-200 text-xs font-semibold uppercase text-slate-500 dark:bg-slate-700"
               >
                 {img ? (
                   <img src={attachmentUrl(a.id)} alt={a.filename} className="h-full w-full object-cover" loading="lazy" />

@@ -26,6 +26,7 @@ import {
 import { ChecklistAdder, CoverPicker, DatesPicker, LabelsPicker, MembersPicker, MovePicker } from "./pickers";
 import { ChecklistBlock } from "./checklist";
 import { CompleteToggle } from "./complete-toggle";
+import { ImageLightbox } from "@/components/image-lightbox";
 import { AttachmentsSection } from "./attachments-section";
 import { CommentsSection } from "./comments-section";
 
@@ -64,6 +65,10 @@ export function CardModal({ cardId }: { cardId: string }) {
   const checklists = useChecklists(cardId);
   const viewers = useCardViewers(cardId);
   const [pop, setPop] = useState<PopKey>(null);
+  const [zoomSrc, setZoomSrc] = useState<{ src: string; alt: string } | null>(null);
+  const coverName = useBoard((s) =>
+    card.cover_attachment_id ? (s.attachments[card.cover_attachment_id]?.filename ?? "Cover") : "Cover",
+  );
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [title, setTitle] = useState(card.title);
@@ -100,9 +105,18 @@ export function CardModal({ cardId }: { cardId: string }) {
   return (
     <Modal onClose={closeCard} wide>
       {card.cover_attachment_id ? (
-        <div className="-mx-5 -mt-14 mb-4 flex h-40 items-center justify-center overflow-hidden bg-slate-200 sm:rounded-t-lg dark:bg-slate-800">
-          <img src={attachmentUrl(card.cover_attachment_id)} alt="" className="h-full object-contain" />
-        </div>
+        <button
+          type="button"
+          aria-label="View cover image"
+          onClick={() => setZoomSrc({ src: attachmentUrl(card.cover_attachment_id!), alt: coverName })}
+          className="group/cover -mx-5 -mt-14 mb-4 flex h-40 w-[calc(100%+2.5rem)] cursor-zoom-in items-center justify-center overflow-hidden bg-slate-200 sm:rounded-t-lg dark:bg-slate-800"
+        >
+          <img
+            src={attachmentUrl(card.cover_attachment_id)}
+            alt=""
+            className="h-full object-contain transition-transform duration-200 group-hover/cover:scale-105"
+          />
+        </button>
       ) : card.cover_color ? (
         <div className="-mx-5 -mt-14 mb-4 h-24 sm:rounded-t-lg" style={{ background: card.cover_color }} />
       ) : null}
@@ -259,7 +273,7 @@ export function CardModal({ cardId }: { cardId: string }) {
             )}
           </section>
 
-          <AttachmentsSection card={card} onAdd={() => fileRef.current?.click()} />
+          <AttachmentsSection card={card} onAdd={() => fileRef.current?.click()} onView={(src, alt) => setZoomSrc({ src, alt })} />
 
           {checklists.map((c) => (
             <ChecklistBlock key={c.id} checklist={c} />
@@ -322,6 +336,7 @@ export function CardModal({ cardId }: { cardId: string }) {
           )}
         </aside>
       </div>
+      {zoomSrc ? <ImageLightbox src={zoomSrc.src} alt={zoomSrc.alt} onClose={() => setZoomSrc(null)} /> : null}
     </Modal>
   );
 }
