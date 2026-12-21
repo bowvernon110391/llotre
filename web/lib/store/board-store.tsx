@@ -5,6 +5,7 @@ import { createStore, useStore, type StoreApi } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import { differenceInHours, isPast } from "date-fns";
 import type {
+  Activity,
   Attachment,
   Board,
   BoardMember,
@@ -51,6 +52,8 @@ export type BoardState = Maps & {
   removed: boolean;
   filter: Filter;
   presence: PresenceUser[];
+  /** Activities that arrived live since the board was loaded (newest first, capped). */
+  liveActivities: Activity[];
   setFilter: (f: Partial<Filter>) => void;
   setPresence: (p: PresenceUser[]) => void;
   replaceSnapshot: (s: BoardSnapshot) => void;
@@ -60,6 +63,18 @@ export type BoardState = Maps & {
 };
 
 export const pairKey = (a: string, b: string) => `${a}:${b}`;
+
+/** Live activities (newest first) + a fetched page, de-duplicated by id, newest first. */
+export function mergeActivities(live: Activity[], fetched: Activity[]): Activity[] {
+  const seen = new Set<string>();
+  const out: Activity[] = [];
+  for (const a of [...live, ...fetched]) {
+    if (seen.has(a.id)) continue;
+    seen.add(a.id);
+    out.push(a);
+  }
+  return out.sort((x, y) => (x.created_at < y.created_at ? 1 : -1));
+}
 
 function indexBy<T>(rows: T[], key: (r: T) => string) {
   const out: Record<string, T> = {};
@@ -115,6 +130,7 @@ function createBoardStore(s: BoardSnapshot, me: string) {
     removed: false,
     filter: EMPTY_FILTER,
     presence: [],
+    liveActivities: [],
     ...mapsFrom(s),
 
     setFilter: (f) => set((st) => ({ filter: { ...st.filter, ...f } })),
@@ -132,6 +148,17 @@ function createBoardStore(s: BoardSnapshot, me: string) {
         if (table === "boards") {
           if (operation === "DELETE") return { deleted: true };
           return record ? { board: { ...state.board, ...(record as Partial<Board>) } } : {};
+        }
+        if (table === "activities") {
+          if (operation !== "INSERT" || !record) return {};
+          return { liveActivities: [record as unknown as Activity, ...state.liveActivities].slice(0, 200) };
+        }
+        if (table === "profiles") {
+          // a member renamed / changed avatar (rt_profiles_boards)
+          const uid = record?.id as string | undefined;
+          const m = uid ? state.members[uid] : undefined;
+          if (!m) return {};
+          return { members: { ...state.members, [uid!]: { ...m, profile: { ...m.profile, ...(record as object) } as BoardMember["profile"] } } };
         }
         const t = TABLES[table];
         if (!t) return {};

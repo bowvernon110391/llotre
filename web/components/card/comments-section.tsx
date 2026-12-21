@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { useBoard, useComments, memberName } from "@/lib/store/board-store";
+import { useBoard, useComments, memberName, mergeActivities } from "@/lib/store/board-store";
 import { addComment, deleteComment, editComment } from "@/lib/mutations/card";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { describeActivity } from "@/lib/activity";
@@ -28,7 +28,12 @@ export function CommentsSection({
   const lists = useBoard((s) => s.lists);
   const [composing, setComposing] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
-  const [activities, setActivities] = useState<Activity[] | null>(null);
+  const [loadedActivities, setActivities] = useState<Activity[] | null>(null);
+  const live = useBoard((s) => s.liveActivities);
+  const activities =
+    loadedActivities === null
+      ? null
+      : mergeActivities(live.filter((a) => a.card_id === cardId && a.type !== "comment_added"), loadedActivities);
   const [editing, setEditing] = useState<string | null>(null);
 
   useEffect(() => {

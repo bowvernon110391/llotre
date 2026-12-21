@@ -7,6 +7,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useBoard, useMembers } from "@/lib/store/board-store";
 import { updateBoard } from "@/lib/mutations/board";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
+import { subscribeTopic } from "@/lib/realtime-hub";
 import { toast } from "@/lib/toast";
 import { friendlyError } from "@/lib/errors";
 import { InlineEdit } from "@/components/inline-edit";
@@ -35,6 +36,19 @@ export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
       router.replace("/boards");
     }
   }, [deleted, router]);
+
+  // star toggled in another tab / on /boards
+  useEffect(
+    () =>
+      subscribeTopic(`user:${me}`, {
+        onMessage: (m) => {
+          if (m.table === "board_stars" && (m.record ?? m.old_record)?.board_id === board.id) {
+            setStarred(m.operation !== "DELETE");
+          }
+        },
+      }),
+    [me, board.id],
+  );
 
   async function toggleStar() {
     const on = !starred;

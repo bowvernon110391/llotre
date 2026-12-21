@@ -30,7 +30,7 @@ export default async function BoardsPage() {
     <div className="flex flex-1 flex-col bg-slate-50 dark:bg-slate-950">
       <AppHeader profile={profile} />
       <main className="mx-auto w-full max-w-6xl p-4 sm:p-8">
-        <BoardGrid boards={tiles} />
+        <BoardGrid boards={tiles} userId={profile.id} />
       </main>
     </div>
   );

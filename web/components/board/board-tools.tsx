@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { formatDistanceToNow } from "date-fns";
-import { useBoard, useLabels, useMembers, memberName, isFilterActive, EMPTY_FILTER, type DueFilter } from "@/lib/store/board-store";
+import { useBoard, useLabels, useMembers, memberName, isFilterActive, mergeActivities, EMPTY_FILTER, type DueFilter } from "@/lib/store/board-store";
 import { deleteCard, deleteList, updateCard, updateList } from "@/lib/mutations/board";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { describeActivity } from "@/lib/activity";
@@ -108,7 +108,9 @@ export function ActivityButton() {
   const boardId = useBoard((s) => s.board.id);
   const lists = useBoard((s) => s.lists);
   const members = useBoard((s) => s.members);
-  const [items, setItems] = useState<Activity[] | null>(null);
+  const [loaded, setItems] = useState<Activity[] | null>(null);
+  const live = useBoard((s) => s.liveActivities);
+  const items = loaded === null ? null : mergeActivities(live, loaded).slice(0, 50);
 
   useEffect(() => {
     if (!open) return;

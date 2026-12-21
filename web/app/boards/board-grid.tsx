@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
+import { subscribeTopic } from "@/lib/realtime-hub";
 import { backgroundCss } from "@/lib/backgrounds";
 import { toast } from "@/lib/toast";
 import { friendlyError } from "@/lib/errors";
@@ -18,26 +19,47 @@ export type BoardTile = {
   starred: boolean;
 };
 
-export function BoardGrid({ boards }: { boards: BoardTile[] }) {
+export function BoardGrid({ boards, userId }: { boards: BoardTile[]; userId: string }) {
   const router = useRouter();
-  const [stars, setStars] = useState(() => new Set(boards.filter((b) => b.starred).map((b) => b.id)));
+  // local/live star changes on top of the server props (props refresh on router.refresh())
+  const [starOverride, setStarOverride] = useState<Map<string, boolean>>(() => new Map());
+  const stars = new Set(boards.filter((b) => starOverride.get(b.id) ?? b.starred).map((b) => b.id));
   const [creating, setCreating] = useState(false);
+  const setStar = (id: string, on: boolean) => setStarOverride((m) => new Map(m).set(id, on));
+
+  // Live: added to / removed from a board, board renamed or deleted, stars from other tabs.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const refresh = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => router.refresh(), 300); // coalesce bursts (e.g. board delete)
+    };
+    const unsubscribe = subscribeTopic(`user:${userId}`, {
+      onMessage: (m) => {
+        if (m.table === "board_stars") {
+          const id = (m.record ?? m.old_record)?.board_id as string | undefined;
+          if (id) setStar(id, m.operation !== "DELETE");
+        } else if (m.table === "board_members" || m.table === "boards") {
+          refresh();
+        }
+      },
+    });
+    return () => {
+      if (timer) clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [userId, router]);
 
   async function toggleStar(id: string) {
     const supabase = getSupabaseBrowser();
     const on = !stars.has(id);
-    setStars((s) => {
-      const n = new Set(s);
-      if (on) n.add(id);
-      else n.delete(id);
-      return n;
-    });
+    setStar(id, on);
     const { error } = on
       ? await supabase.from("board_stars").insert({ board_id: id })
       : await supabase.from("board_stars").delete().eq("board_id", id);
     if (error) {
       toast(`Couldn't update star: ${friendlyError(error)}`, "error");
-      router.refresh();
+      setStar(id, !on);
     }
   }
 

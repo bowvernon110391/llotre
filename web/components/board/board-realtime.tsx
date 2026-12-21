@@ -6,6 +6,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { rowKey, useBoard, useBoardApi, type PresenceUser } from "@/lib/store/board-store";
 import { holdIfPending, setPendingFlush } from "@/lib/pending";
+import { subscribeTopic } from "@/lib/realtime-hub";
 import { loadBoardSnapshot } from "@/lib/board-snapshot";
 import { toast } from "@/lib/toast";
 import type { BoardMember, Patch } from "@/lib/types";
@@ -20,7 +21,8 @@ type BroadcastPayload = {
 
 /**
  * Subscribes to the private `board:{id}` channel:
- *  - DB-trigger broadcasts (realtime.broadcast_changes) -> applyPatch (with echo hold)
+ *  - DB-trigger broadcasts (realtime.broadcast_changes / rt_send) -> applyPatch (with echo hold);
+ *    also `activities` (live feeds) and `profiles` (member names/avatars)
  *  - presence: who is on the board and which card they have open
  *  - after a reconnect or when the hidden (Activity) route is shown again, refetches the snapshot
  */
@@ -105,37 +107,37 @@ export function BoardRealtime({ profile }: { profile: Me }) {
       boardState().setPresence([...users.values()]);
     }
 
-    let channel: RealtimeChannel | null = null;
-    void (async () => {
-      await supabase.realtime.setAuth(); // private channels authorize with the user's JWT
-      if (disposed) return;
-      channel = supabase
-        .channel(`board:${boardId}`, { config: { private: true, presence: { key: profile.id, enabled: !readOnly } } })
-        .on("broadcast", { event: "*" }, ({ payload }: { payload: unknown }) => void onRow(payload as BroadcastPayload))
-        .on("presence", { event: "sync" }, () => channel && syncPresence(channel))
-        .subscribe(async (status: string, err?: Error) => {
-          if (status === "SUBSCRIBED") {
-            if (!readOnly) await channel?.track({
-              user_id: profile.id,
-              name: profile.name,
-              avatar_url: profile.avatar_url,
-              card_id: cardRef.current,
-            } satisfies PresenceUser);
-            // reconnect, or route shown again after being hidden: close the gap
-            if (joinedBefore.current) await resync();
-            joinedBefore.current = true;
-          } else if (status === "CHANNEL_ERROR" && err) {
-            console.warn("realtime channel error", err.message);
-          }
-        });
-      channelRef.current = channel;
-    })();
+    // Shared channel (the settings page listens on the same topic). Presence is always
+    // enabled on board topics; read-only admins simply never track.
+    const unsubscribe = subscribeTopic(
+      `board:${boardId}`,
+      {
+        onMessage: (m) => void onRow(m as BroadcastPayload),
+        onPresenceSync: (ch) => syncPresence(ch),
+        onJoined: async (ch) => {
+          if (disposed) return;
+          channelRef.current = ch;
+          if (!readOnly) await ch.track({
+            user_id: profile.id,
+            name: profile.name,
+            avatar_url: profile.avatar_url,
+            card_id: cardRef.current,
+          } satisfies PresenceUser);
+          // reconnect, or route shown again after being hidden: close the gap
+          if (joinedBefore.current) await resync();
+          joinedBefore.current = true;
+        },
+      },
+    );
 
     return () => {
       disposed = true;
       setPendingFlush(null);
+      const ch = channelRef.current;
       channelRef.current = null;
-      if (channel) void supabase.removeChannel(channel);
+      // stop announcing on this board (the channel itself may live on briefly for other listeners)
+      if (ch && !readOnly) void ch.untrack();
+      unsubscribe();
     };
   }, [boardId, boardState, readOnly, profile.id, profile.name, profile.avatar_url]);
 

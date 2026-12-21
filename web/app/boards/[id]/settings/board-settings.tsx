@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
+import { subscribeTopic } from "@/lib/realtime-hub";
 import { BACKGROUNDS, BACKGROUND_KEYS } from "@/lib/backgrounds";
 import { toast } from "@/lib/toast";
 import { friendlyError } from "@/lib/errors";
@@ -42,6 +43,32 @@ export function BoardSettings({
   const [background, setBackground] = useState(board.background);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Live: members join/leave, invites added/accepted/cancelled, member renamed, board deleted.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const unsubscribe = subscribeTopic(`board:${board.id}`, {
+      onMessage: (m) => {
+        if (m.table === "boards" && m.operation === "DELETE") {
+          toast("This board was deleted.");
+          router.replace("/boards");
+          return;
+        }
+        if (m.table === "board_members" && m.operation === "DELETE" && m.old_record?.user_id === me) {
+          toast("You no longer have access to this board.");
+          router.replace("/boards");
+          return;
+        }
+        if (!["board_invites", "board_members", "profiles"].includes(m.table)) return;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => router.refresh(), 300);
+      },
+    });
+    return () => {
+      if (timer) clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [board.id, me, router]);
 
   async function run(label: string, fn: () => PromiseLike<{ error: { message: string } | null }>) {
     setBusy(true);

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { format, formatDistanceToNowStrict, isPast } from "date-fns";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
+import { subscribeTopic } from "@/lib/realtime-hub";
 import { toast } from "@/lib/toast";
 import { friendlyError } from "@/lib/errors";
 
@@ -45,14 +46,23 @@ export function ShareLinkPanel({ boardId, isOwner }: { boardId: string; isOwner:
 
   useEffect(() => {
     let cancelled = false;
-    void supabase
-      .from("board_share_links")
-      .select("token, expires_at, max_uses, use_count")
-      .eq("board_id", boardId)
-      .maybeSingle()
-      .then(({ data }: { data: unknown }) => !cancelled && setLink((data as Link | null) ?? null));
+    const fetchLink = () =>
+      supabase
+        .from("board_share_links")
+        .select("token, expires_at, max_uses, use_count")
+        .eq("board_id", boardId)
+        .maybeSingle()
+        .then(({ data }: { data: unknown }) => !cancelled && setLink((data as Link | null) ?? null));
+    void fetchLink();
+    // live: owner created / reset / turned off the link, or someone used it (use_count)
+    const unsubscribe = subscribeTopic(`board:${boardId}`, {
+      onMessage: (m) => {
+        if (m.table === "board_share_links") void fetchLink();
+      },
+    });
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [supabase, boardId]);
 
