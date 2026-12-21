@@ -42,6 +42,8 @@ export function CreateBoardDialog({ onClose }: { onClose: () => void }) {
       toast(`Couldn't create board: ${friendlyError(error)}`, "error");
       return;
     }
+    // /boards stays mounted (hidden Activity) after navigating; close so it isn't still open on return
+    onClose();
     router.push(`/boards/${id}`);
   }
 
