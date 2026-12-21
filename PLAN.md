@@ -429,8 +429,8 @@ KanGbang/
 - [x] Host Caddy block (`deploy/Caddyfile.proyek`): `/auth/v1`, `/rest/v1`, `/realtime/v1` → gateway; `/` → web.
 - [x] GoTrue prod config + Google creds + Console redirect URI.
 - [x] Migrations 001–013 on prod, `admin_email` set. Lessons: self-hosted doesn't auto-grant public tables (→ 000013); standalone route-handler origin is `0.0.0.0:3000` behind Caddy (→ relative redirects in `/auth/*`).
-- [ ] Backups (pg_dump + attachments, off-VPS copy, one test restore) + basic uptime/health check.
-- [ ] Lock down: Studio/Postgres/Kong admin ports not public (SSH tunnel only), firewall only 80/443/22.
+- [x] Backups: `deploy/backup.sh` nightly cron 03:15 (first run 20261221-1857). [ ] off-VPS copy routine, [ ] test restore confirmed, [ ] uptime/health check.
+- [x] Lock down: ufw active, default deny; only 22/80/443(+udp) + rustdesk open. Llotre/Supabase ports bind 127.0.0.1 (Studio/psql via SSH tunnel). Planka stopped (data kept).
 - [ ] Security checklist: service key server-only, attachment limits, RLS spot-checks, HTTPS-only cookies.
 
 ---
