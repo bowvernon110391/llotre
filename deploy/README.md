@@ -3,7 +3,7 @@
 Layout on the VPS (user `glowie`):
 
 ```
-~/llotre/
+~/apps/llotre/
   app/              # this repo (git archive from the dev PC)
   supabase-docker/  # official supabase/supabase `docker/` dir, pinned commit
     .env            # secrets (never committed)
@@ -17,17 +17,17 @@ The host Caddy (`/etc/caddy/Caddyfile`) is the only public entry point.
 Compose command used everywhere below:
 
 ```sh
-cd ~/llotre/supabase-docker
+cd ~/apps/llotre/supabase-docker
 alias dc='docker compose -f docker-compose.yml -f ../app/deploy/docker-compose.override.yml'
 ```
 
 ## 1. First install
 
 1. **Code**, from the dev PC (repo root):
-   `git archive HEAD | ssh bullshid 'mkdir -p ~/llotre/app && tar -x -C ~/llotre/app'`
+   `git archive HEAD | ssh bullshid 'mkdir -p ~/apps/llotre/app && tar -x -C ~/apps/llotre/app'`
 2. **Supabase docker dir** (on the VPS):
    ```sh
-   cd ~/llotre && git clone --depth 1 --filter=blob:none --sparse https://github.com/supabase/supabase sb-src
+   cd ~/apps/llotre && git clone --depth 1 --filter=blob:none --sparse https://github.com/supabase/supabase sb-src
    cd sb-src && git sparse-checkout set docker && git checkout d40100c8fb453ae4b79436ce0298a86da6c912e5
    # ^ commit the override was validated against (`docker compose config`, 2026-12-21)
    cp -r docker ../supabase-docker && cd .. && rm -rf sb-src
@@ -53,8 +53,8 @@ alias dc='docker compose -f docker-compose.yml -f ../app/deploy/docker-compose.o
 ## 2. Update
 
 ```sh
-git archive HEAD | ssh bullshid 'rm -rf ~/llotre/app.new && mkdir ~/llotre/app.new && tar -x -C ~/llotre/app.new && rm -rf ~/llotre/app && mv ~/llotre/app.new ~/llotre/app'
-ssh bullshid 'cd ~/llotre/supabase-docker && docker compose -f docker-compose.yml -f ../app/deploy/docker-compose.override.yml up -d --build web'
+git archive HEAD | ssh bullshid 'rm -rf ~/apps/llotre/app.new && mkdir ~/apps/llotre/app.new && tar -x -C ~/apps/llotre/app.new && rm -rf ~/apps/llotre/app && mv ~/apps/llotre/app.new ~/apps/llotre/app'
+ssh bullshid 'cd ~/apps/llotre/supabase-docker && docker compose -f docker-compose.yml -f ../app/deploy/docker-compose.override.yml up -d --build web'
 ```
 New migrations: step 5 again (`db push` only applies the missing ones).
 

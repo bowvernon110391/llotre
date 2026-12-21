@@ -1,9 +1,9 @@
 #!/bin/sh
 # Nightly Llotre backup: pg_dump (custom format) + attachments tarball, keep 14 days.
-# Install: crontab -e  ->  15 3 * * * $HOME/llotre/app/deploy/backup.sh >> $HOME/llotre/backups/backup.log 2>&1
-# Off-VPS copy: pull from your PC, e.g. `scp -r bullshid:llotre/backups/<date> .`
+# Install: crontab -e  ->  15 3 * * * $HOME/apps/llotre/app/deploy/backup.sh >> $HOME/apps/llotre/backups/backup.log 2>&1
+# Off-VPS copy: pull from your PC, e.g. `scp -r bullshid:apps/llotre/backups/<date> .`
 set -eu
-ROOT="${LLOTRE_ROOT:-$HOME/llotre}"
+ROOT="${LLOTRE_ROOT:-$HOME/apps/llotre}"
 OUT="$ROOT/backups/$(date +%Y%m%d-%H%M)"
 mkdir -p "$OUT"
 
