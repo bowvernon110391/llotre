@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { format, isPast, differenceInHours } from "date-fns";
-import { useBoard, useCardBadges, useCardLabels, useCardMemberIds, useCardViewers, memberName } from "@/lib/store/board-store";
+import { useBoard, useCardBadges, useCardLabels, useCardMemberIds, useCardViewers, useMyOpenItemCount, memberName } from "@/lib/store/board-store";
 import { deleteCard, updateCard } from "@/lib/mutations/board";
 import { attachmentUrl } from "@/lib/mutations/attachments";
 import { dragClock, openCard } from "@/lib/card-url";
@@ -21,6 +21,7 @@ function CardBody({ card, interactive = true }: { card: Card; interactive?: bool
   const members = useBoard((s) => s.members);
   const [done, total, comments, attachments] = useCardBadges(card.id);
   const viewers = useCardViewers(card.id);
+  const mine = useMyOpenItemCount(card.id);
   const expanded = useChecklistExpanded(card.id);
   const due = card.due_date ? new Date(card.due_date) : null;
   const dueClass = !due
@@ -116,6 +117,14 @@ function CardBody({ card, interactive = true }: { card: Card; interactive?: bool
                 {done}/{total}
               </span>
             )
+          ) : null}
+          {mine ? (
+            <span
+              className="rounded bg-trello/15 px-1.5 py-0.5 font-medium text-trello dark:text-sky-300"
+              title={`${mine} open checklist item${mine === 1 ? "" : "s"} assigned to you`}
+            >
+              {mine} for you
+            </span>
           ) : null}
           {memberIds.length ? (
             <span className="ml-auto flex -space-x-1">

@@ -1,28 +1,110 @@
 "use client";
 
 import { useState } from "react";
-import { useChecklistItems } from "@/lib/store/board-store";
+import { useBoard, useChecklistItems } from "@/lib/store/board-store";
 import { addChecklistItem, deleteChecklist, deleteChecklistItem, renameChecklist, updateChecklistItem } from "@/lib/mutations/card";
-import type { Checklist } from "@/lib/types";
+import type { Checklist, ChecklistItem } from "@/lib/types";
+import { parseInline, inlineText } from "@/lib/inline-md";
 import { InlineEdit } from "@/components/inline-edit";
-import { CheckSquareIcon, XIcon } from "@/components/icons";
+import { InlineMarkdown } from "@/components/inline-markdown";
+import { Popover } from "@/components/popover";
+import { CheckSquareIcon, ClockIcon, UserIcon, XIcon } from "@/components/icons";
+import { ChecklistInput } from "./checklist-input";
+import { ItemAssignees, ItemDuePicker, ItemMembersPicker, itemDueStyle } from "./checklist-item-meta";
+
+function ChecklistItemRow({ item }: { item: ChecklistItem }) {
+  const me = useBoard((s) => s.me);
+  const readOnly = useBoard((s) => s.readOnly);
+  const [editing, setEditing] = useState(false);
+  const [pop, setPop] = useState<"assign" | "due" | null>(null);
+  const due = itemDueStyle(item);
+  const close = () => setPop(null);
+
+  return (
+    <li className="group flex items-start gap-2 rounded px-1 hover:bg-slate-100 dark:hover:bg-slate-800">
+      <input
+        type="checkbox"
+        checked={item.completed}
+        onChange={(e) => updateChecklistItem(item.id, { completed: e.target.checked })}
+        className="mt-1.5 h-4 w-4 shrink-0"
+        aria-label={inlineText(parseInline(item.text))}
+      />
+      <div className="min-w-0 flex-1 py-0.5">
+        {editing ? (
+          <ChecklistInput
+            value={item.text}
+            saveOnBlur
+            onSave={(t) => {
+              setEditing(false);
+              if (t !== item.text) void updateChecklistItem(item.id, { text: t });
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <div
+            role={readOnly ? undefined : "button"}
+            tabIndex={readOnly ? undefined : 0}
+            onClick={() => !readOnly && setEditing(true)}
+            onKeyDown={(e) => e.key === "Enter" && !readOnly && setEditing(true)}
+            className={`py-0.5 text-sm ${readOnly ? "" : "cursor-text"} ${item.completed ? "text-slate-500 line-through" : ""}`}
+          >
+            <InlineMarkdown text={item.text} me={me} />
+          </div>
+        )}
+      </div>
+      {!editing ? (
+        <div className="flex shrink-0 items-center gap-1 pt-0.5">
+          {due ? (
+            <div className="relative">
+              <button
+                onClick={() => !readOnly && setPop("due")}
+                title={due.title}
+                className={`rounded px-1.5 py-0.5 text-xs font-medium ${due.cls}`}
+              >
+                {due.label}
+              </button>
+              <Popover open={pop === "due"} onClose={close} align="right"><ItemDuePicker item={item} onDone={close} /></Popover>
+            </div>
+          ) : null}
+          <div className="relative">
+            <button onClick={() => !readOnly && setPop("assign")} aria-label="Assign item" className="flex">
+              <ItemAssignees itemId={item.id} />
+            </button>
+            <Popover open={pop === "assign"} onClose={close} align="right"><ItemMembersPicker itemId={item.id} /></Popover>
+          </div>
+          {readOnly ? null : (
+            <span className="flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+              <button aria-label="Assign members" title="Assign" onClick={() => setPop("assign")} className="rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-700">
+                <UserIcon className="h-3.5 w-3.5" />
+              </button>
+              {!due ? (
+                <span className="relative">
+                  <button aria-label="Set due date" title="Due date" onClick={() => setPop("due")} className="rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-700">
+                    <ClockIcon className="h-3.5 w-3.5" />
+                  </button>
+                  <Popover open={pop === "due"} onClose={close} align="right"><ItemDuePicker item={item} onDone={close} /></Popover>
+                </span>
+              ) : null}
+              <button aria-label="Delete item" onClick={() => deleteChecklistItem(item.id)} className="rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-700">
+                <XIcon className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          )}
+        </div>
+      ) : null}
+    </li>
+  );
+}
 
 export function ChecklistBlock({ checklist }: { checklist: Checklist }) {
   const items = useChecklistItems(checklist.id);
   const [hideDone, setHideDone] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [text, setText] = useState("");
+  const readOnly = useBoard((s) => s.readOnly);
 
   const done = items.filter((i) => i.completed).length;
   const pct = items.length ? Math.round((done / items.length) * 100) : 0;
   const shown = hideDone ? items.filter((i) => !i.completed) : items;
-
-  function submit() {
-    const t = text.trim();
-    if (!t) return setAdding(false);
-    void addChecklistItem(checklist.id, t);
-    setText("");
-  }
 
   return (
     <section className="mb-6">
@@ -55,49 +137,21 @@ export function ChecklistBlock({ checklist }: { checklist: Checklist }) {
       </div>
       <ul className="space-y-0.5">
         {shown.map((i) => (
-          <li key={i.id} className="group flex items-center gap-2 rounded px-1 hover:bg-slate-100 dark:hover:bg-slate-800">
-            <input
-              type="checkbox"
-              checked={i.completed}
-              onChange={(e) => updateChecklistItem(i.id, { completed: e.target.checked })}
-              className="h-4 w-4 shrink-0"
-              aria-label={i.text}
-            />
-            <InlineEdit
-              value={i.text}
-              maxLength={1000}
-              onSave={(t) => updateChecklistItem(i.id, { text: t })}
-              ariaLabel="Checklist item"
-              className={`min-w-0 flex-1 whitespace-normal py-1 text-sm ${i.completed ? "text-slate-500 line-through" : ""}`}
-              inputClassName="input flex-1"
-            />
-            <button aria-label="Delete item" onClick={() => deleteChecklistItem(i.id)} className="rounded p-1 opacity-0 hover:bg-slate-200 group-hover:opacity-100 dark:hover:bg-slate-700">
-              <XIcon className="h-3.5 w-3.5" />
-            </button>
-          </li>
+          <ChecklistItemRow key={i.id} item={i} />
         ))}
       </ul>
-      {adding ? (
+      {readOnly ? null : adding ? (
         <div className="mt-2 pl-7">
-          <textarea
-            autoFocus
-            rows={2}
-            value={text}
-            maxLength={1000}
+          <ChecklistInput
+            value=""
+            clearOnSave
+            submitLabel="Add"
             placeholder="Add an item"
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                submit();
-              }
-              if (e.key === "Escape") setAdding(false);
-            }}
-            className="input resize-none"
+            onSave={(t) => void addChecklistItem(checklist.id, t)}
+            onCancel={() => setAdding(false)}
           />
           <div className="mt-1 flex gap-1">
-            <button className="btn-primary" onMouseDown={(e) => e.preventDefault()} onClick={submit}>Add</button>
-            <button className="btn-subtle" onClick={() => setAdding(false)}>Cancel</button>
+            <button className="btn-subtle" onClick={() => setAdding(false)}>Close</button>
           </div>
         </div>
       ) : (

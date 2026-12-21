@@ -6,8 +6,11 @@ import { formatDistanceToNow } from "date-fns";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import type { Notification } from "@/lib/types";
+import { inlineText, parseInline } from "@/lib/inline-md";
 import { Popover } from "@/components/popover";
 import { BellIcon } from "@/components/icons";
+
+const plainItem = (s?: string) => inlineText(parseInline(s ?? ""));
 
 function text(n: Notification) {
   const p = n.payload as Record<string, string | undefined>;
@@ -22,6 +25,10 @@ function text(n: Notification) {
       return `New comment on “${p.card_title ?? ""}”: ${p.excerpt ?? ""}`;
     case "due_soon":
       return `“${p.card_title ?? ""}” is due soon`;
+    case "item_assigned":
+      return `You were assigned “${plainItem(p.item_text)}” on “${p.card_title ?? ""}”`;
+    case "item_due_soon":
+      return `“${plainItem(p.item_text)}” on “${p.card_title ?? ""}” is due soon`;
     default:
       return n.type.replace(/_/g, " ");
   }

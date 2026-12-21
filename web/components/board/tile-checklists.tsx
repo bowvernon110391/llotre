@@ -1,10 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { useChecklistItems, useChecklists } from "@/lib/store/board-store";
+import { useBoard, useChecklistItems, useChecklists } from "@/lib/store/board-store";
 import { updateChecklistItem } from "@/lib/mutations/card";
 import { stopDrag } from "@/lib/stop-drag";
 import type { Checklist } from "@/lib/types";
+import { InlineMarkdown } from "@/components/inline-markdown";
+import { ItemAssignees, itemDueStyle } from "@/components/card/checklist-item-meta";
 
 // ---------------------------------------------------------------------------
 // Expanded/collapsed state per card, remembered in localStorage (per browser).
@@ -54,6 +56,7 @@ export function useChecklistExpanded(cardId: string) {
 // ---------------------------------------------------------------------------
 function TileChecklist({ checklist, showTitle }: { checklist: Checklist; showTitle: boolean }) {
   const items = useChecklistItems(checklist.id);
+  const me = useBoard((s) => s.me);
   if (!items.length) return null;
   return (
     <div className="mt-1.5">
@@ -74,12 +77,29 @@ function TileChecklist({ checklist, showTitle }: { checklist: Checklist; showTit
                 onChange={(e) => updateChecklistItem(i.id, { completed: e.target.checked })}
                 className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-green-600"
               />
-              <span className={`min-w-0 break-words ${i.completed ? "text-slate-400 line-through" : ""}`}>{i.text}</span>
+              <span className={`min-w-0 flex-1 break-words ${i.completed ? "text-slate-400 line-through" : ""}`}>
+                <InlineMarkdown text={i.text} me={me} />
+              </span>
+              <TileItemMeta item={i} />
             </label>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+function TileItemMeta({ item }: { item: Parameters<typeof itemDueStyle>[0] & { id: string } }) {
+  const due = itemDueStyle(item);
+  return (
+    <span className="flex shrink-0 items-center gap-1">
+      {due ? (
+        <span title={due.title} className={`rounded px-1 text-[11px] font-medium ${due.cls}`}>
+          {due.label}
+        </span>
+      ) : null}
+      <ItemAssignees itemId={item.id} size={18} />
+    </span>
   );
 }
 

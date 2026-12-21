@@ -125,13 +125,14 @@ export function addChecklistItem(checklistId: string, text: string) {
     text,
     completed: false,
     position: keyBetween(last?.position, null),
+    due_date: null,
   };
   return mutate([upsert("checklist_items", row)], [remove("checklist_items", row)], () =>
     db().from("checklist_items").insert({ id: row.id, checklist_id: checklistId, text, position: row.position }),
   );
 }
 
-export function updateChecklistItem(id: string, fields: Partial<Pick<ChecklistItem, "text" | "completed">>) {
+export function updateChecklistItem(id: string, fields: Partial<Pick<ChecklistItem, "text" | "completed" | "due_date">>) {
   const before = boardState().checklistItems[id];
   if (!before) return Promise.resolve(false);
   return mutate([upsert("checklist_items", { id, ...fields })], [upsert("checklist_items", before)], () =>
@@ -140,10 +141,32 @@ export function updateChecklistItem(id: string, fields: Partial<Pick<ChecklistIt
 }
 
 export function deleteChecklistItem(id: string) {
-  const before = boardState().checklistItems[id];
+  const s = boardState();
+  const before = s.checklistItems[id];
   if (!before) return Promise.resolve(false);
-  return mutate([remove("checklist_items", before)], [upsert("checklist_items", before)], () =>
-    db().from("checklist_items").delete().eq("id", id),
+  const assignees = Object.values(s.itemMembers).filter((m) => m.item_id === id);
+  return mutate(
+    [remove("checklist_items", before), ...assignees.map((m) => remove("checklist_item_members", m))],
+    [upsert("checklist_items", before), ...assignees.map((m) => upsert("checklist_item_members", m))],
+    () => db().from("checklist_items").delete().eq("id", id),
+  );
+}
+
+/** Assign / unassign a board member on a checklist item. */
+export function toggleItemMember(itemId: string, userId: string) {
+  const s = boardState();
+  const existing = s.itemMembers[pairKey(itemId, userId)];
+  if (existing) {
+    return mutate([remove("checklist_item_members", existing)], [upsert("checklist_item_members", existing)], () =>
+      db().from("checklist_item_members").delete().eq("item_id", itemId).eq("user_id", userId),
+    );
+  }
+  const item = s.checklistItems[itemId];
+  const cardId = item ? s.checklists[item.checklist_id]?.card_id : undefined;
+  if (!cardId) return Promise.resolve(false);
+  const row = { item_id: itemId, user_id: userId, board_id: s.board.id, card_id: cardId, created_at: now() };
+  return mutate([upsert("checklist_item_members", row)], [remove("checklist_item_members", row)], () =>
+    db().from("checklist_item_members").insert({ item_id: itemId, user_id: userId }),
   );
 }
 

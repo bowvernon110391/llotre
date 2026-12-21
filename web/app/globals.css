@@ -78,6 +78,13 @@ body {
 .md ul[data-type="taskList"] li[data-checked="true"] > div { @apply text-slate-500 line-through; }
 .md .mention { @apply rounded bg-trello/15 px-1 font-medium text-trello dark:text-sky-300; }
 .md .mention-me { @apply bg-trello text-white dark:text-white; }
+/* inline subset (checklist items) */
+.md-inline { overflow-wrap: anywhere; }
+.md-inline a { @apply text-trello underline underline-offset-2 dark:text-sky-400; }
+.md-inline strong { @apply font-semibold; }
+.md-inline code { @apply rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] text-pink-700 dark:bg-slate-800 dark:text-pink-300; }
+.md-inline .mention { @apply rounded bg-trello/15 px-1 font-medium text-trello dark:text-sky-300; }
+.md-inline .mention-me { @apply bg-trello text-white dark:text-white; }
 .md-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   @apply pointer-events-none float-left h-0 text-slate-400;

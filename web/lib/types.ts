@@ -65,7 +65,10 @@ export type ChecklistItem = {
   text: string;
   completed: boolean;
   position: string;
+  due_date: string | null;
 };
+
+export type ChecklistItemMember = { item_id: string; user_id: string; board_id: string; card_id: string; created_at: string };
 
 export type Comment = {
   id: string;
@@ -118,6 +121,7 @@ export type BoardSnapshot = {
   cardMembers: CardMember[];
   checklists: Checklist[];
   checklistItems: ChecklistItem[];
+  itemMembers: ChecklistItemMember[];
   comments: Comment[];
   attachments: Attachment[];
 };

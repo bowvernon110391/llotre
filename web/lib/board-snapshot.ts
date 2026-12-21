@@ -10,7 +10,7 @@ export async function loadBoardSnapshot(supabase: SupabaseClient, id: string): P
   const { data: board } = await supabase.from("boards").select("*").eq("id", id).maybeSingle();
   if (!board) return null;
 
-  const [lists, cards, labels, cardLabels, members, cardMembers, checklists, items, comments, attachments] =
+  const [lists, cards, labels, cardLabels, members, cardMembers, checklists, items, itemMembers, comments, attachments] =
     await Promise.all([
       supabase.from("lists").select("*").eq("board_id", id),
       supabase.from("cards").select("*").eq("board_id", id),
@@ -20,6 +20,7 @@ export async function loadBoardSnapshot(supabase: SupabaseClient, id: string): P
       supabase.from("card_members").select("*").eq("board_id", id),
       supabase.from("checklists").select("*").eq("board_id", id),
       supabase.from("checklist_items").select("*").eq("board_id", id),
+      supabase.from("checklist_item_members").select("*").eq("board_id", id),
       supabase.from("comments").select("*").eq("board_id", id),
       supabase.from("attachments").select("*").eq("board_id", id),
     ]);
@@ -34,6 +35,7 @@ export async function loadBoardSnapshot(supabase: SupabaseClient, id: string): P
     cardMembers: cardMembers.data ?? [],
     checklists: checklists.data ?? [],
     checklistItems: items.data ?? [],
+    itemMembers: itemMembers.data ?? [],
     comments: comments.data ?? [],
     attachments: attachments.data ?? [],
   };

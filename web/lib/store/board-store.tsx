@@ -14,6 +14,7 @@ import type {
   CardMember,
   Checklist,
   ChecklistItem,
+  ChecklistItemMember,
   Comment,
   Label,
   List,
@@ -30,6 +31,7 @@ type Maps = {
   cardMembers: Record<string, CardMember>;
   checklists: Record<string, Checklist>;
   checklistItems: Record<string, ChecklistItem>;
+  itemMembers: Record<string, ChecklistItemMember>;
   comments: Record<string, Comment>;
   attachments: Record<string, Attachment>;
 };
@@ -77,6 +79,7 @@ const TABLES: Record<string, { map: keyof Maps; key: (r: R) => string }> = {
   card_members: { map: "cardMembers", key: (r) => pairKey(r.card_id as string, r.user_id as string) },
   checklists: { map: "checklists", key: byId },
   checklist_items: { map: "checklistItems", key: byId },
+  checklist_item_members: { map: "itemMembers", key: (r) => pairKey(r.item_id as string, r.user_id as string) },
   comments: { map: "comments", key: byId },
   attachments: { map: "attachments", key: byId },
 };
@@ -97,6 +100,7 @@ function mapsFrom(s: BoardSnapshot): Maps {
     cardMembers: indexBy(s.cardMembers, (r) => pairKey(r.card_id, r.user_id)),
     checklists: indexBy(s.checklists, (r) => r.id),
     checklistItems: indexBy(s.checklistItems, (r) => r.id),
+    itemMembers: indexBy(s.itemMembers ?? [], (r) => pairKey(r.item_id, r.user_id)),
     comments: indexBy(s.comments, (r) => r.id),
     attachments: indexBy(s.attachments, (r) => r.id),
   };
@@ -203,7 +207,13 @@ function matchesFilter(s: BoardState, c: Card): boolean {
     if (!c.title.toLowerCase().includes(q) && !(c.description ?? "").toLowerCase().includes(q)) return false;
   }
   if (f.labels.length && !f.labels.some((l) => s.cardLabels[pairKey(c.id, l)])) return false;
-  if (f.members.length && !f.members.some((m) => s.cardMembers[pairKey(c.id, m)])) return false;
+  if (
+    f.members.length &&
+    !f.members.some((m) => s.cardMembers[pairKey(c.id, m)]) &&
+    // ...or someone in the filter has a checklist item on this card
+    !Object.values(s.itemMembers).some((im) => im.card_id === c.id && f.members.includes(im.user_id))
+  )
+    return false;
   if (f.due.length) {
     const due = c.due_date ? new Date(c.due_date) : null;
     const ok = f.due.some((d) => {
@@ -274,6 +284,25 @@ export const useChecklistItems = (checklistId: string) =>
         .sort(byPosition),
     ),
   );
+
+export const useItemMemberIds = (itemId: string) =>
+  useBoard(
+    useShallow((s) =>
+      Object.values(s.itemMembers)
+        .filter((m) => m.item_id === itemId)
+        .map((m) => m.user_id),
+    ),
+  );
+
+/** Open checklist items on a card assigned to me. */
+export const useMyOpenItemCount = (cardId: string) =>
+  useBoard((s) => {
+    let n = 0;
+    for (const m of Object.values(s.itemMembers)) {
+      if (m.card_id === cardId && m.user_id === s.me && s.checklistItems[m.item_id] && !s.checklistItems[m.item_id].completed) n++;
+    }
+    return n;
+  });
 
 export const useComments = (cardId: string) =>
   useBoard(
