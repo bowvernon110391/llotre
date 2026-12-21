@@ -433,7 +433,7 @@ KanGbang/
 - [x] Lock down: ufw active, default deny; only 22/80/443(+udp) + rustdesk open. Llotre/Supabase ports bind 127.0.0.1 (Studio/psql via SSH tunnel). Planka stopped (data kept).
 - [ ] Security checklist: service key server-only, attachment limits, RLS spot-checks, HTTPS-only cookies.
 
-### Phase 5 — Rich text + auto-approve — done 2026-12-21 (local)
+### Phase 5 — Rich text + auto-approve — done + deployed 2026-12-21
 Decisions (user): Tiptap v3 WYSIWYG; description = click-to-edit with Save/Cancel; comments use the same editor with @mention as a Tiptap node; fixed toolbar + markdown input rules + slash menu + bubble menu; code highlighting (lowlight); clickable task checkboxes in read view; paste/drop image → card attachment + inline image. Storage stays **markdown text** (`cards.description`, `comments.body`); mention markup `@[Name](uuid)` unchanged (SQL mention regex keeps working). Auto-approve = **only users who join through a valid share link**, admin toggle in `/admin`, default **ON**, existing pending users untouched.
 
 **A. Auto-approve (migration `000014_auto_approve`)**
