@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { BACKGROUNDS, BACKGROUND_KEYS } from "@/lib/backgrounds";
 import { toast } from "@/lib/toast";
+import { friendlyError } from "@/lib/errors";
 import type { Board, BoardMember } from "@/lib/types";
 import { Avatar } from "@/components/avatar";
 import { ShareLinkPanel } from "@/components/board/share-link-panel";
@@ -47,7 +48,7 @@ export function BoardSettings({
     const { error } = await fn();
     setBusy(false);
     if (error) {
-      toast(`${label} failed: ${error.message}`, "error");
+      toast(`${label} failed: ${friendlyError(error)}`, "error");
       return false;
     }
     router.refresh();
@@ -188,7 +189,7 @@ export function BoardSettings({
               const typed = prompt(`This permanently deletes the board, its lists and cards.\nType the board title to confirm:`);
               if (typed !== board.title) return;
               const { error } = await supabase.from("boards").delete().eq("id", board.id);
-              if (error) return toast(`Delete failed: ${error.message}`, "error");
+              if (error) return toast(`Delete failed: ${friendlyError(error)}`, "error");
               router.replace("/boards");
               router.refresh();
             }}

@@ -8,6 +8,7 @@ import { useBoard, useMembers } from "@/lib/store/board-store";
 import { updateBoard } from "@/lib/mutations/board";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { toast } from "@/lib/toast";
+import { friendlyError } from "@/lib/errors";
 import { InlineEdit } from "@/components/inline-edit";
 import { Avatar } from "@/components/avatar";
 import { SettingsIcon, ShareIcon, StarIcon } from "@/components/icons";
@@ -43,7 +44,7 @@ export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
       : await supabase.from("board_stars").delete().eq("board_id", board.id);
     if (error) {
       setStarred(!on);
-      toast(`Couldn't update star: ${error.message}`, "error");
+      toast(`Couldn't update star: ${friendlyError(error)}`, "error");
     }
   }
 

@@ -5,12 +5,13 @@ import { boardState, rowKey, sortedCardsOf, sortedLists } from "@/lib/store/boar
 import { beginWrite, endWrite } from "@/lib/pending";
 import { keyBetween } from "@/lib/positions";
 import { toast } from "@/lib/toast";
+import { friendlyError } from "@/lib/errors";
 import type { Board, Card, List, Patch } from "@/lib/types";
 
 const db = () => getSupabaseBrowser();
 const now = () => new Date().toISOString();
 
-type PgError = { message: string } | null;
+type PgError = { message: string; code?: string } | null;
 
 /**
  * Optimistic mutation: apply `optimistic` patches, run `request`, and on failure
@@ -34,10 +35,18 @@ export async function mutate(
   beginWrite(keys);
   try {
     optimistic.forEach(applyPatch);
-    const { error, data } = await request();
+    let res: { error: PgError; data?: unknown };
+    try {
+      res = await request();
+    } catch (e) {
+      // Network failure / aborted fetch: supabase-js usually returns { error }, but not always.
+      res = { error: { message: e instanceof Error ? e.message : String(e) } };
+    }
+    const { error, data } = res;
     if (error) {
+      console.error("write failed", error);
       rollback.forEach(applyPatch);
-      toast(`Couldn't save: ${error.message}`, "error");
+      toast(`Couldn't save: ${friendlyError(error)}`, "error");
       return false;
     }
     if (serverTable && data && typeof data === "object" && !Array.isArray(data)) {

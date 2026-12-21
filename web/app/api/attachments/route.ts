@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { writeFile } from "node:fs/promises";
 import { getProfile } from "@/lib/auth";
-import { getSupabaseServer } from "@/lib/supabase/server";
+import { getSupabaseAdmin, getSupabaseServer } from "@/lib/supabase/server";
 import { MAX_UPLOAD_BYTES, ensureDir, filePath, isAllowedMime, sweepDeletedFiles } from "@/lib/attachments";
 
 /**
  * POST multipart/form-data { card_id, file } -> attachment row.
- * Membership is enforced by RLS: the card must be visible to the user and the
- * metadata insert must pass the attachments_insert policy.
+ * Membership is enforced by RLS on the card lookup (user client); the metadata row is
+ * then inserted with the service role (clients have no INSERT on attachments).
  */
 export async function POST(request: NextRequest) {
   const me = await getProfile();
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   if (!isAllowedMime(mime)) return NextResponse.json({ error: `File type not allowed: ${mime}` }, { status: 415 });
 
   const supabase = await getSupabaseServer();
-  const { data: card } = await supabase.from("cards").select("id").eq("id", cardId).maybeSingle();
+  const { data: card } = await supabase.from("cards").select("id, board_id").eq("id", cardId).maybeSingle();
   if (!card) return NextResponse.json({ error: "card not found" }, { status: 404 });
 
   const id = crypto.randomUUID();
@@ -41,11 +41,12 @@ export async function POST(request: NextRequest) {
   await ensureDir();
   await writeFile(filePath(storedName), Buffer.from(await file.arrayBuffer()), { flag: "wx" });
 
-  const { data: row, error } = await supabase
+  const { data: row, error } = await getSupabaseAdmin()
     .from("attachments")
     .insert({
       id,
-      card_id: cardId,
+      card_id: card.id,
+      board_id: card.board_id,
       uploader_id: me.id,
       filename: file.name.slice(0, 255) || "file",
       stored_name: storedName,
@@ -57,7 +58,8 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     await import("node:fs/promises").then((fs) => fs.unlink(filePath(storedName)).catch(() => {}));
-    return NextResponse.json({ error: error.message }, { status: 403 });
+    console.error("attachment insert failed", error);
+    return NextResponse.json({ error: "Could not save attachment" }, { status: 500 });
   }
 
   void sweepDeletedFiles().catch(() => {});

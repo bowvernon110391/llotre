@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { BACKGROUNDS, BACKGROUND_KEYS, backgroundCss } from "@/lib/backgrounds";
 import { toast } from "@/lib/toast";
+import { friendlyError } from "@/lib/errors";
 import { keyBetween } from "@/lib/positions";
 import { Modal } from "@/components/modal";
 
@@ -38,7 +39,7 @@ export function CreateBoardDialog({ onClose }: { onClose: () => void }) {
     }
     if (error) {
       setBusy(false);
-      toast(`Couldn't create board: ${error.message}`, "error");
+      toast(`Couldn't create board: ${friendlyError(error)}`, "error");
       return;
     }
     router.push(`/boards/${id}`);

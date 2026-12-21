@@ -16,7 +16,11 @@ export async function uploadAttachments(cardId: string, files: FileList | File[]
     const form = new FormData();
     form.set("card_id", cardId);
     form.set("file", file);
-    const res = await fetch("/api/attachments", { method: "POST", body: form });
+    const res = await fetch("/api/attachments", { method: "POST", body: form }).catch(() => null);
+    if (!res) {
+      toast(`Upload failed (${file.name}): network error`, "error");
+      continue;
+    }
     const body = (await res.json().catch(() => ({}))) as Attachment & { error?: string };
     if (!res.ok) {
       toast(`Upload failed (${file.name}): ${body.error ?? res.statusText}`, "error");
@@ -33,8 +37,8 @@ export async function deleteAttachment(id: string) {
   const coverOf = Object.values(s.cards).filter((c) => c.cover_attachment_id === id);
   s.applyPatch({ table: "attachments", operation: "DELETE", old_record: before });
   coverOf.forEach((c) => s.applyPatch({ table: "cards", operation: "UPDATE", record: { id: c.id, cover_attachment_id: null } }));
-  const res = await fetch(`/api/attachments/${id}`, { method: "DELETE" });
-  if (!res.ok) {
+  const res = await fetch(`/api/attachments/${id}`, { method: "DELETE" }).catch(() => null);
+  if (!res?.ok) {
     s.applyPatch({ table: "attachments", operation: "INSERT", record: before });
     coverOf.forEach((c) => s.applyPatch({ table: "cards", operation: "UPDATE", record: { id: c.id, cover_attachment_id: id } }));
     toast("Couldn't delete attachment", "error");

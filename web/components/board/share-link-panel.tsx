@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { format, formatDistanceToNowStrict, isPast } from "date-fns";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { toast } from "@/lib/toast";
+import { friendlyError } from "@/lib/errors";
 
 type Link = { token: string; expires_at: string; max_uses: number | null; use_count: number };
 
@@ -59,7 +60,7 @@ export function ShareLinkPanel({ boardId, isOwner }: { boardId: string; isOwner:
     setBusy(true);
     const { error } = await supabase.rpc("rotate_share_link", { p_board: boardId, p_hours: hours, p_max_uses: limit });
     setBusy(false);
-    if (error) return toast(`Couldn't create link: ${error.message}`, "error");
+    if (error) return toast(`Couldn't create link: ${friendlyError(error)}`, "error");
     setCopied(false);
     await load();
   }
@@ -69,7 +70,7 @@ export function ShareLinkPanel({ boardId, isOwner }: { boardId: string; isOwner:
     setBusy(true);
     const { error } = await supabase.rpc("disable_share_link", { p_board: boardId });
     setBusy(false);
-    if (error) return toast(`Couldn't turn off link: ${error.message}`, "error");
+    if (error) return toast(`Couldn't turn off link: ${friendlyError(error)}`, "error");
     await load();
   }
 

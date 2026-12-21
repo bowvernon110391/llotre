@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { backgroundCss } from "@/lib/backgrounds";
 import { toast } from "@/lib/toast";
+import { friendlyError } from "@/lib/errors";
 import { StarIcon } from "@/components/icons";
 import { CreateBoardDialog } from "./create-board-dialog";
 
@@ -35,7 +36,7 @@ export function BoardGrid({ boards }: { boards: BoardTile[] }) {
       ? await supabase.from("board_stars").insert({ board_id: id })
       : await supabase.from("board_stars").delete().eq("board_id", id);
     if (error) {
-      toast(`Couldn't update star: ${error.message}`, "error");
+      toast(`Couldn't update star: ${friendlyError(error)}`, "error");
       router.refresh();
     }
   }

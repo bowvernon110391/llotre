@@ -416,6 +416,12 @@ KanGbang/
 - [x] Two-account test via `web/scripts/realtime-smoke.mjs` (local-only second user `tester2@example.com`): both directions verified (insert / rename / comment from script appeared in browser; browser rename reached script; presence + card viewing seen both ways); non-member channel join rejected (`Unauthorized`).
 - Observed: local broadcasts sometimes arrive in ~2–6 s batches instead of instantly — check latency on the VPS before tuning. Reconnect resync is implemented but not yet exercised (needs a network drop test).
 
+### Pre-deploy hardening — done 2026-12-21
+- [x] Migration `000012_hardening`: format/length checks (background, hex colours, label name, description, checklist title, invite email, attachment filename/mime/stored_name); profiles sanitized by trigger (https-only avatar, trimmed name, never blocks signup); `cards.created_by` / `board_invites.invited_by` locked to `auth.uid()` for client writes; no client INSERT on `attachments` (upload route inserts with service role after an RLS card check; activity actor = `uploader_id`).
+- [x] Tests: `supabase/tests/hardening.sql`; `smoke.sql` + `share_links.sql` still pass; `web/scripts/upload-smoke.mjs` (upload/delete/bogus card/headers).
+- [x] Friendly write errors (`lib/errors.ts`), network throws roll back optimistic patches; API routes no longer echo DB messages.
+- [x] Security headers in `next.config.ts` (nosniff, frame DENY, referrer, permissions, HSTS, minimal CSP on pages), `poweredByHeader: false`.
+
 ### Phase 4 — Production hardening (`proyek.bullsh.id`; skeleton already deployed in Phase 0)
 - [ ] `docker-compose.yml`: `web` (Next.js standalone image, volume `/data/attachments`), `caddy`, Supabase stack; env files on server (not committed).
 - [ ] `Caddyfile`: TLS for `proyek.bullsh.id`; `/rest/v1`, `/auth/v1`, `/realtime/v1` → Kong; `/` → web.

@@ -42,7 +42,10 @@ export async function DELETE(_request: NextRequest, ctx: RouteContext<"/api/atta
   const { id } = await ctx.params;
   const supabase = await getSupabaseServer();
   const { data, error } = await supabase.from("attachments").delete().eq("id", id).select("id");
-  if (error) return NextResponse.json({ error: error.message }, { status: 403 });
+  if (error) {
+    console.error("attachment delete failed", error);
+    return NextResponse.json({ error: "Could not delete attachment" }, { status: 403 });
+  }
   if (!data?.length) return NextResponse.json({ error: "not found" }, { status: 404 });
   await sweepDeletedFiles().catch(() => {});
   return NextResponse.json({ ok: true });
