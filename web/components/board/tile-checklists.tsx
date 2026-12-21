@@ -106,7 +106,8 @@ function TileItemMeta({ item }: { item: Parameters<typeof itemDueStyle>[0] & { i
 export function TileChecklists({ cardId }: { cardId: string }) {
   const checklists = useChecklists(cardId);
   return (
-    <div className="border-t border-slate-100 pt-0.5 dark:border-slate-700">
+    // mt-2: keep the divider clear of the badge row above (the checklist badge has its own background)
+    <div className="mt-2 border-t border-slate-100 pt-0.5 dark:border-slate-700">
       {checklists.map((c) => (
         <TileChecklist key={c.id} checklist={c} showTitle={checklists.length > 1} />
       ))}
