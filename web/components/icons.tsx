@@ -9,6 +9,15 @@ export function StarIcon({ filled, className = "" }: P & { filled?: boolean }) {
   );
 }
 
+/** Llotre logo: upside-down heart with two list "nostrils" cut out (pig nose). */
+export function LogoIcon({ className = "" }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={`${base} ${className}`} fill="currentColor" fillRule="evenodd" aria-hidden>
+      <path d="M12 3s-7 4.5-9.5 9A5 5 0 0 0 12 18a5 5 0 0 0 9.5-6C19 7.5 12 3 12 3z M9.4 10.5h.2a1.2 1.2 0 0 1 1.2 1.2v2.6a1.2 1.2 0 0 1-1.2 1.2h-.2a1.2 1.2 0 0 1-1.2-1.2v-2.6a1.2 1.2 0 0 1 1.2-1.2z M14.4 10.5h.2a1.2 1.2 0 0 1 1.2 1.2v2.6a1.2 1.2 0 0 1-1.2 1.2h-.2a1.2 1.2 0 0 1-1.2-1.2v-2.6a1.2 1.2 0 0 1 1.2-1.2z" />
+    </svg>
+  );
+}
+
 export function XIcon({ className = "" }: P) {
   return (
     <svg viewBox="0 0 24 24" className={`${base} ${className}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">

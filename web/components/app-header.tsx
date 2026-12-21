@@ -4,6 +4,7 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar } from "@/components/avatar";
 import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme";
+import { LogoIcon } from "@/components/icons";
 
 export function AppHeader({
   profile,
@@ -21,8 +22,12 @@ export function AppHeader({
         translucent ? "bg-black/25 backdrop-blur-sm" : "bg-trello-dark"
       }`}
     >
-      <Link href="/boards" className="rounded px-2 py-1 text-lg font-bold tracking-tight hover:bg-white/20">
-        KanGbang
+      <Link
+        href="/boards"
+        className="flex items-center gap-1.5 rounded px-2 py-1 text-lg font-bold tracking-tight hover:bg-white/20"
+      >
+        <LogoIcon className="h-5 w-5" />
+        Llotre
       </Link>
       <div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>
       {profile.role === "admin" ? (
