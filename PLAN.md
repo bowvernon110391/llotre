@@ -423,6 +423,7 @@ KanGbang/
 - [x] Security headers in `next.config.ts` (nosniff, frame DENY, referrer, permissions, HSTS, minimal CSP on pages), `poweredByHeader: false`.
 
 ### Phase 4 — Production hardening (`proyek.bullsh.id`; skeleton already deployed in Phase 0)
+- 2026-12-21 decisions: VPS = Ubuntu 24.04, 4 CPU / 7.7 GB, Docker 29 + Compose v5. **Host Caddy 2.6.2 (systemd) already owns 80/443** → reuse it (site block `deploy/Caddyfile.proyek`), no Caddy container. `proyek.bullsh.id` currently points to Planka (:21210) → **replace it** with Llotre. Supabase = official `docker/` dir (pinned commit) + `deploy/docker-compose.override.yml` (images pinned to the local CLI versions, storage/imgproxy/functions/pooler disabled, 127.0.0.1 ports 21220 web / 21221 gateway / 21222 db). Runbook: `deploy/README.md`. `web/Dockerfile` (standalone) builds and runs locally.
 - [ ] `docker-compose.yml`: `web` (Next.js standalone image, volume `/data/attachments`), `caddy`, Supabase stack; env files on server (not committed).
 - [ ] `Caddyfile`: TLS for `proyek.bullsh.id`; `/rest/v1`, `/auth/v1`, `/realtime/v1` → Kong; `/` → web.
 - [ ] Configure GoTrue (`SITE_URL`, `API_EXTERNAL_URL`, Google provider creds, allowed redirects) + Google Console prod redirect URI.

@@ -1,0 +1,17 @@
+proyek.bullsh.id {
+	# Llotre: Supabase API gateway (127.0.0.1:21221) + Next.js web (127.0.0.1:21220)
+	encode zstd gzip
+
+	@supabase path /auth/v1/* /rest/v1/* /realtime/v1/*
+	handle @supabase {
+		reverse_proxy 127.0.0.1:21221
+	}
+
+	handle {
+		# Uploads are capped at 10 MB by the app; leave a little room for multipart overhead.
+		request_body {
+			max_size 12MB
+		}
+		reverse_proxy 127.0.0.1:21220
+	}
+}

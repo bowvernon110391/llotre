@@ -1,0 +1,80 @@
+# Llotre production overrides, applied on top of the official Supabase self-hosting compose
+# (supabase/supabase repo, docker/docker-compose.yml). See deploy/README.md for the commands.
+#
+# - Images pinned to the versions the local Supabase CLI runs (dev/prod parity).
+# - Unused services (storage, imgproxy, edge functions, pooler) disabled.
+# - Everything binds to 127.0.0.1 only; the host Caddy is the only public entry point.
+# - Adds the Next.js `web` service (attachments on a host volume).
+#
+# Relative paths below resolve against the Supabase docker dir (the --project-directory).
+
+services:
+  db:
+    image: public.ecr.aws/supabase/postgres:17.12.0.009
+    # Reachable only from the VPS itself (SSH tunnel for `supabase db push` / pg_dump).
+    ports: !override
+      - "127.0.0.1:21222:5432"
+
+  auth:
+    image: public.ecr.aws/supabase/gotrue:v2.199.0
+    environment:
+      API_EXTERNAL_URL: ${SUPABASE_PUBLIC_URL}/auth/v1
+      GOTRUE_JWT_ISSUER: ${SUPABASE_PUBLIC_URL}/auth/v1
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: "true"
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_SECRET}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${SUPABASE_PUBLIC_URL}/auth/v1/callback
+      GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_ENABLED: "true"
+      GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_URI: "pg-functions://postgres/public/custom_access_token_hook"
+
+  rest:
+    image: public.ecr.aws/supabase/postgrest:v16.8
+
+  realtime:
+    image: public.ecr.aws/supabase/realtime:v2.191.0
+
+  meta:
+    image: public.ecr.aws/supabase/postgres-meta:v1.1.1
+
+  studio:
+    image: public.ecr.aws/supabase/studio:2026.12.14-sha-342e6e2
+
+  api-gw:
+    # Caddy forwards /auth/v1, /rest/v1, /realtime/v1 here. Studio (basic auth) only via SSH tunnel.
+    ports: !override
+      - "127.0.0.1:21221:8000"
+
+  # Not used by Llotre (attachments live on local disk via the web container).
+  storage:
+    profiles: ["disabled"]
+  imgproxy:
+    profiles: ["disabled"]
+  functions:
+    profiles: ["disabled"]
+  supavisor:
+    profiles: ["disabled"]
+
+  web:
+    container_name: llotre-web
+    build:
+      context: ../app/web
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_PUBLIC_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
+    image: llotre-web:latest
+    restart: unless-stopped
+    environment:
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      ATTACHMENTS_DIR: /data/attachments
+      MAX_UPLOAD_BYTES: "10485760"
+    volumes:
+      - ./volumes/attachments:/data/attachments
+    # Server-side Supabase calls use the public URL (cookie name depends on it);
+    # resolve it to the host so they go straight to the local Caddy.
+    extra_hosts:
+      - "${PUBLIC_HOST}:host-gateway"
+    ports:
+      - "127.0.0.1:21220:3000"
+    depends_on:
+      api-gw:
+        condition: service_healthy
