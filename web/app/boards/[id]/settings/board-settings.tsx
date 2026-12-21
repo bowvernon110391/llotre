@@ -7,6 +7,7 @@ import { BACKGROUNDS, BACKGROUND_KEYS } from "@/lib/backgrounds";
 import { toast } from "@/lib/toast";
 import type { Board, BoardMember } from "@/lib/types";
 import { Avatar } from "@/components/avatar";
+import { ShareLinkPanel } from "@/components/board/share-link-panel";
 
 export type Invite = { id: string; email: string; accepted_at: string | null; created_at: string };
 
@@ -172,6 +173,10 @@ export function BoardSettings({
             ) : null}
           </>
         ) : null}
+      </Section>
+
+      <Section title="Share link">
+        <ShareLinkPanel boardId={board.id} isOwner={isOwner} />
       </Section>
 
       {isOwner ? (

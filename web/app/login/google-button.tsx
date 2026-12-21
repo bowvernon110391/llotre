@@ -3,14 +3,16 @@
 import { useState } from "react";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 
-export function GoogleButton() {
+export function GoogleButton({ next }: { next?: string }) {
   const [busy, setBusy] = useState(false);
 
   async function signIn() {
     setBusy(true);
     const { error } = await getSupabaseBrowser().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`,
+      },
     });
     if (error) setBusy(false);
   }

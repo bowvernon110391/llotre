@@ -7,7 +7,7 @@ import { ThemeProvider } from "@/components/theme";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "KanGbang",
+  title: "Llotre",
   description: "Kanban boards for your team",
 };
 

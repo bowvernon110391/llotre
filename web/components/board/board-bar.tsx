@@ -10,8 +10,10 @@ import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { toast } from "@/lib/toast";
 import { InlineEdit } from "@/components/inline-edit";
 import { Avatar } from "@/components/avatar";
-import { SettingsIcon, StarIcon } from "@/components/icons";
+import { SettingsIcon, ShareIcon, StarIcon } from "@/components/icons";
 import { ActivityButton, ArchiveButton, FilterButton } from "./board-tools";
+import { ShareLinkPanel } from "./share-link-panel";
+import { Popover } from "@/components/popover";
 
 export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
   const router = useRouter();
@@ -20,6 +22,8 @@ export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
   const members = useMembers();
   const online = useBoard(useShallow((s) => s.presence.map((p) => p.user_id)));
   const [starred, setStarred] = useState(initialStarred);
+  const [shareOpen, setShareOpen] = useState(false);
+  const me = useBoard((s) => s.me);
   // online members first
   const sortedMembers = [...members].sort((a, b) => Number(online.includes(b.user_id)) - Number(online.includes(a.user_id)));
 
@@ -78,6 +82,27 @@ export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
           {members.length > 6 ? (
             <span className="ml-2 text-xs">+{members.length - 6}</span>
           ) : null}
+        </div>
+        <div className="relative">
+          <button
+            onClick={() => setShareOpen((o) => !o)}
+            aria-label="Share"
+            title="Share board"
+            className="mr-1 flex items-center gap-1.5 rounded bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+          >
+            <ShareIcon />
+            <span className="hidden sm:inline">Share</span>
+          </button>
+          <Popover open={shareOpen} onClose={() => setShareOpen(false)} align="right" className="w-96 max-w-[92vw]">
+            <div className="mb-2 text-center text-xs font-semibold text-slate-500">Share board</div>
+            <ShareLinkPanel boardId={board.id} isOwner={board.owner_id === me} />
+            <Link
+              href={`/boards/${board.id}/settings`}
+              className="mt-3 block border-t border-slate-100 pt-2 text-xs text-trello hover:underline dark:border-slate-700"
+            >
+              Invite by email or manage members →
+            </Link>
+          </Popover>
         </div>
         <Link
           href={`/boards/${board.id}/settings`}

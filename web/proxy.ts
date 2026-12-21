@@ -43,12 +43,21 @@ export async function proxy(request: NextRequest) {
   };
 
   if (!claims) {
-    return isPublic ? response : redirectTo("/login");
+    if (isPublic) return response;
+    // remember where they were going (e.g. a /join/<token> share link)
+    const res = redirectTo("/login");
+    if (pathname !== "/") {
+      const url = new URL(res.headers.get("location")!);
+      url.searchParams.set("next", pathname + request.nextUrl.search);
+      res.headers.set("location", url.toString());
+    }
+    return res;
   }
 
   const approved = claims.app_status === "approved";
   if (pathname === "/login") return redirectTo(approved ? "/boards" : "/pending");
-  if (!approved && !isPublic && pathname !== "/pending") return redirectTo("/pending");
+  // /join is allowed for pending users: the link queues them for the board until approval.
+  if (!approved && !isPublic && pathname !== "/pending" && !pathname.startsWith("/join/")) return redirectTo("/pending");
   // No "approved -> leave /pending" redirect here: a revoked user still carries an
   // approved JWT until it expires; /pending checks the DB and moves on itself.
   if (pathname.startsWith("/admin") && claims.app_role !== "admin") return redirectTo("/boards");
