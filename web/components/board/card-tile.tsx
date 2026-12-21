@@ -12,8 +12,9 @@ import type { Card } from "@/lib/types";
 import { stopDrag } from "@/lib/stop-drag";
 import { Avatar } from "@/components/avatar";
 import { CheckSquareIcon, ClockIcon, CommentIcon, PaperclipIcon, PencilIcon, TextIcon } from "@/components/icons";
+import { CompleteToggle } from "@/components/card/complete-toggle";
 
-function CardBody({ card }: { card: Card }) {
+function CardBody({ card, interactive = true }: { card: Card; interactive?: boolean }) {
   const labels = useCardLabels(card.id);
   const memberIds = useCardMemberIds(card.id);
   const members = useBoard((s) => s.members);
@@ -51,7 +52,12 @@ function CardBody({ card }: { card: Card }) {
           ))}
         </div>
       ) : null}
-      <div className="break-words text-sm">{card.title}</div>
+      <div className="flex items-start gap-1.5 text-sm">
+        <span className="flex h-5 items-center">
+          <CompleteToggle cardId={card.id} completed={card.completed} reveal interactive={interactive} />
+        </span>
+        <span className="min-w-0 break-words">{card.title}</span>
+      </div>
       {viewers.length ? (
         <div className="mt-1 flex items-center gap-1 text-[11px] text-trello" title={viewers.map((v) => v.name).join(", ") + " viewing"}>
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-trello" />
@@ -148,7 +154,7 @@ export function CardPreview({ card, flat = false }: { card: Card; flat?: boolean
         flat ? "shadow-[0_1px_1px_rgba(9,30,66,0.25)]" : "w-[256px] rotate-3 cursor-grabbing shadow-xl"
       }`}
     >
-      <CardBody card={card} />
+      <CardBody card={card} interactive={false} />
     </article>
   );
 }

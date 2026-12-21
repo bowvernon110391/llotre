@@ -154,6 +154,7 @@ export function createCard(listId: string, title: string, atTop = false) {
     cover_attachment_id: null,
     due_date: null,
     due_complete: false,
+    completed: false,
     archived_at: null,
     created_by: null,
     created_at: now(),
@@ -175,7 +176,10 @@ export function createCard(listId: string, title: string, atTop = false) {
 export function updateCard(
   id: string,
   fields: Partial<
-    Pick<Card, "title" | "description" | "archived_at" | "due_date" | "due_complete" | "cover_color" | "cover_attachment_id">
+    Pick<
+      Card,
+      "title" | "description" | "archived_at" | "due_date" | "due_complete" | "completed" | "cover_color" | "cover_attachment_id"
+    >
   >,
 ) {
   const before = boardState().cards[id];

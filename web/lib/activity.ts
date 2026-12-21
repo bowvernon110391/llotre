@@ -36,6 +36,10 @@ export function describeActivity(
       return d.due_date
         ? `set the due date of ${card} to ${format(new Date(String(d.due_date)), "d MMM yyyy, HH:mm")}`
         : `removed the due date from ${card}`;
+    case "card_completed":
+      return `marked ${card} as complete`;
+    case "card_uncompleted":
+      return `marked ${card} as incomplete`;
     case "card_due_completed":
       return `marked the due date on ${card} complete`;
     case "comment_added":

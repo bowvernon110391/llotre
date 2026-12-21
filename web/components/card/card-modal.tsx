@@ -25,6 +25,7 @@ import {
 } from "@/components/icons";
 import { ChecklistAdder, CoverPicker, DatesPicker, LabelsPicker, MembersPicker, MovePicker } from "./pickers";
 import { ChecklistBlock } from "./checklist";
+import { CompleteToggle } from "./complete-toggle";
 import { AttachmentsSection } from "./attachments-section";
 import { CommentsSection } from "./comments-section";
 
@@ -114,6 +115,10 @@ export function CardModal({ cardId }: { cardId: string }) {
 
       {/* Title */}
       <div className="mb-4 pr-8">
+        <div className="flex items-start gap-2">
+        <span className="flex h-9 items-center">
+          <CompleteToggle cardId={card.id} completed={card.completed} size={20} />
+        </span>
         <textarea
           value={title}
           rows={1}
@@ -128,6 +133,7 @@ export function CardModal({ cardId }: { cardId: string }) {
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())}
           className="w-full resize-none rounded border-0 bg-transparent px-1 text-xl font-semibold outline-none focus:bg-white focus:ring-2 focus:ring-trello dark:focus:bg-slate-800"
         />
+        </div>
         <div className="flex flex-wrap items-center gap-2 px-1 text-sm text-slate-500">
           <span>
             in list <span className="font-medium underline">{list?.title ?? "?"}</span>

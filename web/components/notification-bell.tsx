@@ -16,6 +16,8 @@ function text(n: Notification) {
       return `You were added to the board “${p.board_title ?? ""}”`;
     case "card_assigned":
       return `You were assigned to “${p.card_title ?? ""}”`;
+    case "mentioned":
+      return `${p.author_name ?? "Someone"} mentioned you on “${p.card_title ?? ""}”: ${p.excerpt ?? ""}`;
     case "comment_added":
       return `New comment on “${p.card_title ?? ""}”: ${p.excerpt ?? ""}`;
     case "due_soon":

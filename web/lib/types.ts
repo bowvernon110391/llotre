@@ -29,6 +29,7 @@ export type Card = {
   cover_attachment_id: string | null;
   due_date: string | null;
   due_complete: boolean;
+  completed: boolean;
   archived_at: string | null;
   created_by: string | null;
   created_at: string;

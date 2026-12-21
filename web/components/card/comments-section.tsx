@@ -9,6 +9,8 @@ import { describeActivity } from "@/lib/activity";
 import type { Activity, Comment } from "@/lib/types";
 import { Avatar } from "@/components/avatar";
 import { CommentIcon } from "@/components/icons";
+import { CommentBody, MentionInput, type Picked } from "./mention-input";
+import { mentionsIn, plainBody, toMarkup } from "@/lib/mentions";
 
 type Entry = { kind: "comment"; at: string; c: Comment } | { kind: "activity"; at: string; a: Activity };
 
@@ -21,7 +23,8 @@ export function CommentsSection({ cardId }: { cardId: string }) {
   const [focused, setFocused] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [activities, setActivities] = useState<Activity[] | null>(null);
-  const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
+  const [picked, setPicked] = useState<Picked[]>([]);
+  const [editing, setEditing] = useState<{ id: string; body: string; picked: Picked[] } | null>(null);
 
   useEffect(() => {
     if (!showDetails) return;
@@ -47,10 +50,11 @@ export function CommentsSection({ cardId }: { cardId: string }) {
   const meMember = members[me];
 
   function submit() {
-    const body = draft.trim();
+    const body = toMarkup(draft.trim(), picked);
     if (!body) return;
     void addComment(cardId, body);
     setDraft("");
+    setPicked([]);
     setFocused(false);
   }
 
@@ -67,24 +71,22 @@ export function CommentsSection({ cardId }: { cardId: string }) {
       <div className="mb-4 flex gap-2">
         <Avatar name={memberName(meMember)} url={meMember?.profile?.avatar_url} size={32} />
         <div className="flex-1">
-          <textarea
+          <MentionInput
             value={draft}
+            onChange={setDraft}
+            picked={picked}
+            onPick={setPicked}
             rows={focused ? 3 : 1}
-            maxLength={10000}
-            placeholder="Write a comment…"
+            placeholder="Write a comment… (type @ to mention)"
             onFocus={() => setFocused(true)}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submit();
-            }}
-            className="input resize-none shadow-sm"
+            onSubmit={submit}
           />
           {focused ? (
             <div className="mt-1 flex gap-1">
               <button className="btn-primary" disabled={!draft.trim()} onMouseDown={(e) => e.preventDefault()} onClick={submit}>
                 Save
               </button>
-              <button className="btn-subtle" onClick={() => { setFocused(false); setDraft(""); }}>Cancel</button>
+              <button className="btn-subtle" onClick={() => { setFocused(false); setDraft(""); setPicked([]); }}>Cancel</button>
             </div>
           ) : null}
         </div>
@@ -121,19 +123,21 @@ export function CommentsSection({ cardId }: { cardId: string }) {
                 </div>
                 {editing?.id === c.id ? (
                   <div className="mt-1">
-                    <textarea
+                    <MentionInput
                       autoFocus
-                      rows={3}
-                      className="input resize-none"
                       value={editing.body}
-                      onChange={(ev) => setEditing({ id: c.id, body: ev.target.value })}
+                      onChange={(body) => setEditing((ed) => ed && { ...ed, body })}
+                      picked={editing.picked}
+                      onPick={(p) => setEditing((ed) => ed && { ...ed, picked: p })}
+                      onCancel={() => setEditing(null)}
                     />
                     <div className="mt-1 flex gap-1">
                       <button
                         className="btn-primary"
                         disabled={!editing.body.trim()}
                         onClick={() => {
-                          if (editing.body.trim() !== c.body) void editComment(c.id, editing.body.trim());
+                          const body = toMarkup(editing.body.trim(), editing.picked);
+                          if (body !== c.body) void editComment(c.id, body);
                           setEditing(null);
                         }}
                       >
@@ -144,12 +148,12 @@ export function CommentsSection({ cardId }: { cardId: string }) {
                   </div>
                 ) : (
                   <div className="mt-1 whitespace-pre-wrap break-words rounded-lg bg-white px-3 py-2 shadow-[0_1px_1px_rgba(9,30,66,0.25)] dark:bg-slate-800">
-                    {c.body}
+                    <CommentBody body={c.body} me={me} />
                   </div>
                 )}
                 {own && editing?.id !== c.id ? (
                   <div className="mt-1 flex gap-3 text-xs text-slate-500">
-                    <button className="underline" onClick={() => setEditing({ id: c.id, body: c.body })}>Edit</button>
+                    <button className="underline" onClick={() => setEditing({ id: c.id, body: plainBody(c.body), picked: mentionsIn(c.body) })}>Edit</button>
                     <button className="underline" onClick={() => confirm("Delete this comment?") && deleteComment(c.id)}>
                       Delete
                     </button>
