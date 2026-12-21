@@ -36,6 +36,8 @@ export function BoardRealtime({ profile }: { profile: Me }) {
   // effects while hidden, e.g. on /settings), so a rejoin after that also resyncs.
   const joinedBefore = useRef(false);
   const removed = useBoard((s) => s.removed);
+  // admin peeking at someone else's board: listen only, never announce presence
+  const readOnly = useBoard((s) => s.readOnly);
 
   useEffect(() => {
     if (removed) {
@@ -108,12 +110,12 @@ export function BoardRealtime({ profile }: { profile: Me }) {
       await supabase.realtime.setAuth(); // private channels authorize with the user's JWT
       if (disposed) return;
       channel = supabase
-        .channel(`board:${boardId}`, { config: { private: true, presence: { key: profile.id, enabled: true } } })
+        .channel(`board:${boardId}`, { config: { private: true, presence: { key: profile.id, enabled: !readOnly } } })
         .on("broadcast", { event: "*" }, ({ payload }: { payload: unknown }) => void onRow(payload as BroadcastPayload))
         .on("presence", { event: "sync" }, () => channel && syncPresence(channel))
         .subscribe(async (status: string, err?: Error) => {
           if (status === "SUBSCRIBED") {
-            await channel?.track({
+            if (!readOnly) await channel?.track({
               user_id: profile.id,
               name: profile.name,
               avatar_url: profile.avatar_url,
@@ -135,16 +137,16 @@ export function BoardRealtime({ profile }: { profile: Me }) {
       channelRef.current = null;
       if (channel) void supabase.removeChannel(channel);
     };
-  }, [boardId, boardState, profile.id, profile.name, profile.avatar_url]);
+  }, [boardId, boardState, readOnly, profile.id, profile.name, profile.avatar_url]);
 
   // Presence: advertise which card is open.
   useEffect(() => {
     cardRef.current = cardId;
     const ch = channelRef.current;
-    if (ch && ch.state === "joined") {
+    if (ch && ch.state === "joined" && !readOnly) {
       void ch.track({ user_id: profile.id, name: profile.name, avatar_url: profile.avatar_url, card_id: cardId } satisfies PresenceUser);
     }
-  }, [cardId, profile.id, profile.name, profile.avatar_url]);
+  }, [cardId, readOnly, profile.id, profile.name, profile.avatar_url]);
 
   return null;
 }

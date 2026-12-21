@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useListCards } from "@/lib/store/board-store";
+import { useBoard, useListCards } from "@/lib/store/board-store";
 import { deleteList, updateList } from "@/lib/mutations/board";
 import type { List } from "@/lib/types";
 import { stopDrag } from "@/lib/stop-drag";
@@ -17,6 +17,7 @@ export function ListColumn({ list }: { list: List }) {
   const cards = useListCards(list.id);
   const [menu, setMenu] = useState(false);
   const [composerTop, setComposerTop] = useState(false);
+  const readOnly = useBoard((s) => s.readOnly);
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
     id: `list:${list.id}`,
   });
@@ -34,21 +35,25 @@ export function ListColumn({ list }: { list: List }) {
         {...listeners}
         className="relative flex cursor-grab items-center gap-1 px-2 pt-2 pb-1 active:cursor-grabbing"
       >
-        <InlineEdit
-          value={list.title}
-          ariaLabel="List title"
-          onSave={(title) => updateList(list.id, { title })}
-          className="min-w-0 flex-1 rounded px-2 py-1 text-sm font-semibold"
-          inputClassName="input flex-1 font-semibold"
-        />
-        <button
+        {readOnly ? (
+          <h3 className="min-w-0 flex-1 truncate px-2 py-1 text-sm font-semibold">{list.title}</h3>
+        ) : (
+          <InlineEdit
+            value={list.title}
+            ariaLabel="List title"
+            onSave={(title) => updateList(list.id, { title })}
+            className="min-w-0 flex-1 rounded px-2 py-1 text-sm font-semibold"
+            inputClassName="input flex-1 font-semibold"
+          />
+        )}
+        {readOnly ? null : <button
           aria-label="List actions"
           onClick={() => setMenu((m) => !m)}
           {...stopDrag}
           className="rounded p-1.5 hover:bg-slate-300/60 dark:hover:bg-slate-700"
         >
           <DotsIcon />
-        </button>
+        </button>}
         <Popover open={menu} onClose={() => setMenu(false)} align="right">
           <div className="mb-1 px-3 py-1 text-center text-xs font-semibold text-slate-500">List actions</div>
           <button className="menu-item" onClick={() => { setMenu(false); setComposerTop(true); }}>
@@ -80,7 +85,7 @@ export function ListColumn({ list }: { list: List }) {
         </SortableContext>
       </div>
 
-      {!composerTop ? <AddCardComposer listId={list.id} /> : <div className="h-2" />}
+      {!composerTop && !readOnly ? <AddCardComposer listId={list.id} /> : <div className="h-2" />}
     </section>
   );
 }

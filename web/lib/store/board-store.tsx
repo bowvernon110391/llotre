@@ -43,6 +43,8 @@ export type PresenceUser = { user_id: string; name: string; avatar_url: string |
 export type BoardState = Maps & {
   board: Board;
   me: string;
+  /** Admin viewing a board they are not a member of: no writes, no presence. */
+  readOnly: boolean;
   deleted: boolean;
   removed: boolean;
   filter: Filter;
@@ -104,6 +106,7 @@ function createBoardStore(s: BoardSnapshot, me: string) {
   return createStore<BoardState>()((set) => ({
     board: s.board,
     me,
+    readOnly: !s.members.some((m) => m.user_id === me),
     deleted: false,
     removed: false,
     filter: EMPTY_FILTER,
@@ -112,7 +115,12 @@ function createBoardStore(s: BoardSnapshot, me: string) {
 
     setFilter: (f) => set((st) => ({ filter: { ...st.filter, ...f } })),
     setPresence: (presence) => set({ presence }),
-    replaceSnapshot: (snap) => set({ board: snap.board, ...mapsFrom(snap) }),
+    replaceSnapshot: (snap) =>
+      set((st) => ({
+        board: snap.board,
+        readOnly: !snap.members.some((m) => m.user_id === st.me),
+        ...mapsFrom(snap),
+      })),
     markRemoved: () => set({ removed: true }),
 
     applyPatch: ({ table, operation, record, old_record }) =>

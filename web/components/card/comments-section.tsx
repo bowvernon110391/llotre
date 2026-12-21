@@ -23,6 +23,7 @@ export function CommentsSection({
 }) {
   const comments = useComments(cardId);
   const me = useBoard((s) => s.me);
+  const readOnly = useBoard((s) => s.readOnly);
   const members = useBoard((s) => s.members);
   const lists = useBoard((s) => s.lists);
   const [composing, setComposing] = useState(false);
@@ -68,7 +69,7 @@ export function CommentsSection({
         </button>
       </div>
 
-      <div className="mb-4 flex gap-2">
+      <div className={readOnly ? "hidden" : "mb-4 flex gap-2"}>
         <Avatar name={memberName(meMember)} url={meMember?.profile?.avatar_url} size={32} />
         <div className="min-w-0 flex-1">
           {composing ? (

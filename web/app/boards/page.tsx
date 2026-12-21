@@ -9,7 +9,9 @@ export default async function BoardsPage() {
   const [{ data: boards }, { data: stars }] = await Promise.all([
     supabase
       .from("boards")
-      .select("id, title, background, owner_id, created_at")
+      // only boards I'm a member of (admins can read every board via RLS; those live on /admin)
+      .select("id, title, background, owner_id, created_at, board_members!inner(user_id)")
+      .eq("board_members.user_id", profile.id)
       .is("archived_at", null)
       .order("created_at"),
     supabase.from("board_stars").select("board_id").eq("user_id", profile.id),

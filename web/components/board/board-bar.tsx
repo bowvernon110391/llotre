@@ -25,6 +25,7 @@ export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
   const [starred, setStarred] = useState(initialStarred);
   const [shareOpen, setShareOpen] = useState(false);
   const me = useBoard((s) => s.me);
+  const readOnly = useBoard((s) => s.readOnly);
   // online members first
   const sortedMembers = [...members].sort((a, b) => Number(online.includes(b.user_id)) - Number(online.includes(a.user_id)));
 
@@ -46,6 +47,30 @@ export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
       setStarred(!on);
       toast(`Couldn't update star: ${friendlyError(error)}`, "error");
     }
+  }
+
+  if (readOnly) {
+    return (
+      <>
+        <span className="max-w-[40vw] truncate px-2 py-1 text-base font-bold">{board.title}</span>
+        <span className="rounded bg-amber-400 px-2 py-0.5 text-xs font-semibold text-amber-950" title="You're not a member of this board">
+          Admin view · read-only
+        </span>
+        <div className="ml-auto flex items-center gap-0.5">
+          <FilterButton />
+          <ActivityButton />
+          <ArchiveButton />
+          <div className="mx-2 hidden -space-x-1.5 md:flex">
+            {members.slice(0, 6).map((m) => (
+              <span key={m.user_id} title={m.profile?.full_name ?? m.profile?.email}>
+                <Avatar name={m.profile?.full_name ?? m.profile?.email ?? "?"} url={m.profile?.avatar_url} size={26} />
+              </span>
+            ))}
+            {members.length > 6 ? <span className="ml-2 text-xs">+{members.length - 6}</span> : null}
+          </div>
+        </div>
+      </>
+    );
   }
 
   return (

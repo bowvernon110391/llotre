@@ -63,6 +63,7 @@ export function CardModal({ cardId }: { cardId: string }) {
   const list = useBoard((s) => s.lists[card.list_id]);
   const members = useBoard((s) => s.members);
   const me = useBoard((s) => s.me);
+  const readOnly = useBoard((s) => s.readOnly);
   const labels = useCardLabels(cardId);
   const memberIds = useCardMemberIds(cardId);
   const checklists = useChecklists(cardId);
@@ -139,6 +140,7 @@ export function CardModal({ cardId }: { cardId: string }) {
         <textarea
           value={title}
           rows={1}
+          readOnly={readOnly}
           maxLength={500}
           aria-label="Card title"
           onChange={(e) => setTitle(e.target.value.replace(/\n/g, ""))}
@@ -223,7 +225,7 @@ export function CardModal({ cardId }: { cardId: string }) {
             <div className="mb-2 flex items-center gap-2">
               <TextIcon className="h-5 w-5 text-slate-500" />
               <h3 className="flex-1 font-semibold">Description</h3>
-              {card.description && descDraft === null ? (
+              {card.description && descDraft === null && !readOnly ? (
                 <button className="btn-subtle bg-slate-100 text-xs dark:bg-slate-800" onClick={() => setDescDraft(card.description ?? "")}>
                   Edit
                 </button>
@@ -246,7 +248,9 @@ export function CardModal({ cardId }: { cardId: string }) {
               <div
                 className="cursor-pointer rounded px-1 -mx-1 hover:bg-slate-50 dark:hover:bg-slate-800/50"
                 onClick={(e) =>
-                  !(e.target as HTMLElement).closest("a, input, label, img") && setDescDraft(card.description ?? "")
+                  !readOnly &&
+                  !(e.target as HTMLElement).closest("a, input, label, img") &&
+                  setDescDraft(card.description ?? "")
                 }
               >
                 <MarkdownView
@@ -256,6 +260,8 @@ export function CardModal({ cardId }: { cardId: string }) {
                   onImageClick={(src, alt) => setZoomSrc({ src, alt })}
                 />
               </div>
+            ) : readOnly ? (
+              <p className="text-sm text-slate-500">No description.</p>
             ) : (
               <button
                 className="block h-14 w-full rounded bg-slate-100 px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400"
@@ -276,6 +282,7 @@ export function CardModal({ cardId }: { cardId: string }) {
         </div>
 
         {/* Sidebar */}
+        {readOnly ? null : (
         <aside className="w-full shrink-0 space-y-1.5 sm:w-44">
           <div className="mb-1 text-xs font-semibold text-slate-500">Add to card</div>
           <div className="relative">
@@ -328,6 +335,7 @@ export function CardModal({ cardId }: { cardId: string }) {
             <SideButton icon={<ArchiveIcon />} label="Archive" onClick={() => updateCard(card.id, { archived_at: new Date().toISOString() })} />
           )}
         </aside>
+        )}
       </div>
       {zoomSrc ? <ImageLightbox src={zoomSrc.src} alt={zoomSrc.alt} onClose={() => setZoomSrc(null)} /> : null}
     </Modal>

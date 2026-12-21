@@ -23,7 +23,7 @@ import {
   horizontalListSortingStrategy,
   sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
-import { boardState, sortedCardsOf, sortedLists, useSortedLists } from "@/lib/store/board-store";
+import { boardState, sortedCardsOf, sortedLists, useBoard, useSortedLists } from "@/lib/store/board-store";
 import { keyAtIndex, keyBetween } from "@/lib/positions";
 import { persistCardMove, persistListMove } from "@/lib/mutations/board";
 import type { Card, List } from "@/lib/types";
@@ -48,6 +48,7 @@ export function BoardCanvas() {
   const [active, setActive] = useState<Active>(null);
   const original = useRef<Card | List | null>(null);
   const dragKey = useRef<string | null>(null);
+  const readOnly = useBoard((s) => s.readOnly);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -194,7 +195,7 @@ export function BoardCanvas() {
   return (
     <DndContext
       id={dndId}
-      sensors={sensors}
+      sensors={readOnly ? [] : sensors}
       collisionDetection={collision}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
@@ -207,7 +208,7 @@ export function BoardCanvas() {
             <ListColumn key={l.id} list={l} />
           ))}
         </SortableContext>
-        <AddListComposer />
+        {readOnly ? null : <AddListComposer />}
       </div>
       <DragOverlay dropAnimation={{ duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" }}>
         {active?.type === "card" ? <CardPreview card={active.card} /> : null}

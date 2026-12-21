@@ -13,6 +13,13 @@ const now = () => new Date().toISOString();
 
 type PgError = { message: string; code?: string } | null;
 
+/** Admin peeking at a board they aren't a member of: refuse writes up front. */
+export function blockIfReadOnly(): boolean {
+  if (!boardState().readOnly) return false;
+  toast("View only: you're not a member of this board.", "error");
+  return true;
+}
+
 /**
  * Optimistic mutation: apply `optimistic` patches, run `request`, and on failure
  * apply `rollback` patches and show an error. Server rows (if returned) are merged.
@@ -24,6 +31,11 @@ export async function mutate(
   serverTable?: string,
 ): Promise<boolean> {
   const { applyPatch } = boardState();
+  if (blockIfReadOnly()) {
+    // undo anything the caller already applied locally (e.g. a drag)
+    rollback.forEach(applyPatch);
+    return false;
+  }
   // Rows touched by this write: realtime echoes for them are held until it settles.
   const keys = [
     ...new Set(

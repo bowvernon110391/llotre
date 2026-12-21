@@ -3,13 +3,14 @@
 import { boardState } from "@/lib/store/board-store";
 import { toast } from "@/lib/toast";
 import type { Attachment } from "@/lib/types";
-import { updateCard } from "./board";
+import { blockIfReadOnly, updateCard } from "./board";
 
 export const MAX_UPLOAD_MB = 10;
 
 /** Uploads files to the card; returns the attachments that were created. */
 export async function uploadAttachments(cardId: string, files: FileList | File[]): Promise<Attachment[]> {
   const done: Attachment[] = [];
+  if (blockIfReadOnly()) return done;
   for (const file of Array.from(files)) {
     if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
       toast(`${file.name} is larger than ${MAX_UPLOAD_MB} MB`, "error");
@@ -35,6 +36,7 @@ export async function uploadAttachments(cardId: string, files: FileList | File[]
 }
 
 export async function deleteAttachment(id: string) {
+  if (blockIfReadOnly()) return;
   const s = boardState();
   const before = s.attachments[id];
   if (!before) return;

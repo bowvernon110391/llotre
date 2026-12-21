@@ -22,6 +22,8 @@ export default async function BoardSettingsPage({ params }: PageProps<"/boards/[
       .order("created_at"),
     supabase.from("board_invites").select("id, email, accepted_at, created_at").eq("board_id", id).is("accepted_at", null),
   ]);
+  // admins can read any board (read-only peek), but settings are members-only
+  if (!members.data?.some((m) => m.user_id === profile.id)) notFound();
 
   return (
     <div className="flex flex-1 flex-col bg-slate-50 dark:bg-slate-950">
