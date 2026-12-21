@@ -24,14 +24,18 @@ export function Popover({
     const onDown = (e: PointerEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // tells an enclosing Modal not to close too
+      onClose();
+    };
     // defer so the click that opened it doesn't close it
     const t = setTimeout(() => window.addEventListener("pointerdown", onDown), 0);
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, { capture: true });
     return () => {
       clearTimeout(t);
       window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, { capture: true });
     };
   }, [open, onClose]);
 

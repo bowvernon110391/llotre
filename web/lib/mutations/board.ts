@@ -15,7 +15,7 @@ type PgError = { message: string } | null;
  * Optimistic mutation: apply `optimistic` patches, run `request`, and on failure
  * apply `rollback` patches and show an error. Server rows (if returned) are merged.
  */
-async function mutate(
+export async function mutate(
   optimistic: Patch[],
   rollback: Patch[],
   request: () => PromiseLike<{ error: PgError; data?: unknown }>,
@@ -35,12 +35,12 @@ async function mutate(
   return true;
 }
 
-const upsert = (table: string, record: object): Patch => ({
+export const upsert = (table: string, record: object): Patch => ({
   table,
   operation: "UPDATE",
   record: record as Record<string, unknown>,
 });
-const remove = (table: string, record: object): Patch => ({
+export const remove = (table: string, record: object): Patch => ({
   table,
   operation: "DELETE",
   old_record: record as Record<string, unknown>,
@@ -160,7 +160,9 @@ export function createCard(listId: string, title: string, atTop = false) {
 
 export function updateCard(
   id: string,
-  fields: Partial<Pick<Card, "title" | "description" | "archived_at" | "due_date" | "due_complete" | "cover_color">>,
+  fields: Partial<
+    Pick<Card, "title" | "description" | "archived_at" | "due_date" | "due_complete" | "cover_color" | "cover_attachment_id">
+  >,
 ) {
   const before = boardState().cards[id];
   if (!before) return Promise.resolve(false);

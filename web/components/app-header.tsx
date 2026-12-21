@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Profile } from "@/lib/auth";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar } from "@/components/avatar";
+import { NotificationBell } from "@/components/notification-bell";
+import { ThemeToggle } from "@/components/theme";
 
 export function AppHeader({
   profile,
@@ -27,8 +29,10 @@ export function AppHeader({
           Admin
         </Link>
       ) : null}
+      <ThemeToggle />
+      <NotificationBell userId={profile.id} />
       <Avatar name={profile.full_name ?? profile.email} url={profile.avatar_url} size={28} />
-      <SignOutButton className="hover:bg-white/20" />
+      <SignOutButton className="whitespace-nowrap hover:bg-white/20" />
     </header>
   );
 }

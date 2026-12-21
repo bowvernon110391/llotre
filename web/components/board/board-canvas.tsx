@@ -27,6 +27,7 @@ import { boardState, sortedCardsOf, sortedLists, useSortedLists } from "@/lib/st
 import { keyAtIndex, keyBetween } from "@/lib/positions";
 import { persistCardMove, persistListMove } from "@/lib/mutations/board";
 import type { Card, List } from "@/lib/types";
+import { dragClock } from "@/lib/card-url";
 import { ListColumn, ListPreview } from "./list-column";
 import { CardPreview } from "./card-tile";
 import { AddListComposer } from "./add-list";
@@ -49,7 +50,11 @@ export function BoardCanvas() {
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      // Enter opens a card, so only Space picks it up.
+      keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
+    }),
   );
 
   const collision: CollisionDetection = (args) => {
@@ -117,6 +122,7 @@ export function BoardCanvas() {
   function onDragEnd({ active: a, over }: DragEndEvent) {
     const act = parse(a.id);
     const orig = original.current;
+    dragClock.lastEnd = Date.now();
     setActive(null);
     original.current = null;
     if (!orig) return;
@@ -162,6 +168,7 @@ export function BoardCanvas() {
   }
 
   function onDragCancel() {
+    dragClock.lastEnd = Date.now();
     const orig = original.current;
     if (orig) {
       boardState().applyPatch({ table: "list_id" in orig ? "cards" : "lists", operation: "UPDATE", record: orig });

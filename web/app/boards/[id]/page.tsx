@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { CardModalHost } from "@/components/card/card-modal-host";
 import { requireApproved } from "@/lib/auth";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { backgroundCss } from "@/lib/backgrounds";
@@ -16,17 +18,24 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
   const { data: board } = await supabase.from("boards").select("*").eq("id", id).maybeSingle();
   if (!board) notFound();
 
-  const [lists, cards, labels, cardLabels, members, star] = await Promise.all([
-    supabase.from("lists").select("*").eq("board_id", id).is("archived_at", null),
-    supabase.from("cards").select("*").eq("board_id", id).is("archived_at", null),
-    supabase.from("labels").select("*").eq("board_id", id),
-    supabase.from("card_labels").select("*").eq("board_id", id),
-    supabase
-      .from("board_members")
-      .select("*, profile:profiles(id, email, full_name, avatar_url)")
-      .eq("board_id", id),
-    supabase.from("board_stars").select("board_id").eq("board_id", id).eq("user_id", profile.id).maybeSingle(),
-  ]);
+  // Archived lists/cards are loaded too (hidden by selectors) so deep links & restore work.
+  const [lists, cards, labels, cardLabels, members, cardMembers, checklists, items, comments, attachments, star] =
+    await Promise.all([
+      supabase.from("lists").select("*").eq("board_id", id),
+      supabase.from("cards").select("*").eq("board_id", id),
+      supabase.from("labels").select("*").eq("board_id", id),
+      supabase.from("card_labels").select("*").eq("board_id", id),
+      supabase
+        .from("board_members")
+        .select("*, profile:profiles(id, email, full_name, avatar_url)")
+        .eq("board_id", id),
+      supabase.from("card_members").select("*").eq("board_id", id),
+      supabase.from("checklists").select("*").eq("board_id", id),
+      supabase.from("checklist_items").select("*").eq("board_id", id),
+      supabase.from("comments").select("*").eq("board_id", id),
+      supabase.from("attachments").select("*").eq("board_id", id),
+      supabase.from("board_stars").select("board_id").eq("board_id", id).eq("user_id", profile.id).maybeSingle(),
+    ]);
 
   const snapshot: BoardSnapshot = {
     board,
@@ -35,6 +44,11 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
     labels: labels.data ?? [],
     cardLabels: cardLabels.data ?? [],
     members: (members.data ?? []) as BoardMember[],
+    cardMembers: cardMembers.data ?? [],
+    checklists: checklists.data ?? [],
+    checklistItems: items.data ?? [],
+    comments: comments.data ?? [],
+    attachments: attachments.data ?? [],
   };
 
   return (
@@ -45,6 +59,9 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
         </AppHeader>
         <BoardCanvas />
       </div>
+      <Suspense fallback={null}>
+        <CardModalHost />
+      </Suspense>
     </BoardStoreProvider>
   );
 }

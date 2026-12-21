@@ -53,6 +53,60 @@ export type BoardMember = {
   profile?: MemberProfile;
 };
 
+export type CardMember = { card_id: string; user_id: string; board_id: string; created_at: string };
+
+export type Checklist = { id: string; card_id: string; board_id: string; title: string; position: string };
+
+export type ChecklistItem = {
+  id: string;
+  checklist_id: string;
+  board_id: string;
+  text: string;
+  completed: boolean;
+  position: string;
+};
+
+export type Comment = {
+  id: string;
+  card_id: string;
+  board_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Attachment = {
+  id: string;
+  card_id: string;
+  board_id: string;
+  uploader_id: string;
+  filename: string;
+  stored_name: string;
+  mime: string;
+  size_bytes: number;
+  created_at: string;
+};
+
+export type Activity = {
+  id: string;
+  board_id: string;
+  card_id: string | null;
+  actor_id: string | null;
+  type: string;
+  data: Record<string, unknown>;
+  created_at: string;
+};
+
+export type Notification = {
+  id: string;
+  user_id: string;
+  type: string;
+  payload: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+};
+
 export type BoardSnapshot = {
   board: Board;
   lists: List[];
@@ -60,6 +114,11 @@ export type BoardSnapshot = {
   labels: Label[];
   cardLabels: CardLabel[];
   members: BoardMember[];
+  cardMembers: CardMember[];
+  checklists: Checklist[];
+  checklistItems: ChecklistItem[];
+  comments: Comment[];
+  attachments: Attachment[];
 };
 
 /** Row-change message shape (same as realtime.broadcast_changes payload). */

@@ -3,7 +3,22 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { createStore, useStore, type StoreApi } from "zustand";
 import { useShallow } from "zustand/react/shallow";
-import type { Board, BoardMember, BoardSnapshot, Card, CardLabel, Label, List, Patch } from "@/lib/types";
+import { differenceInHours, isPast } from "date-fns";
+import type {
+  Attachment,
+  Board,
+  BoardMember,
+  BoardSnapshot,
+  Card,
+  CardLabel,
+  CardMember,
+  Checklist,
+  ChecklistItem,
+  Comment,
+  Label,
+  List,
+  Patch,
+} from "@/lib/types";
 import { byPosition } from "@/lib/positions";
 
 type Maps = {
@@ -12,17 +27,28 @@ type Maps = {
   labels: Record<string, Label>;
   cardLabels: Record<string, CardLabel>;
   members: Record<string, BoardMember>;
+  cardMembers: Record<string, CardMember>;
+  checklists: Record<string, Checklist>;
+  checklistItems: Record<string, ChecklistItem>;
+  comments: Record<string, Comment>;
+  attachments: Record<string, Attachment>;
 };
+
+export type DueFilter = "overdue" | "soon" | "none" | "complete";
+export type Filter = { text: string; labels: string[]; members: string[]; due: DueFilter[] };
+export const EMPTY_FILTER: Filter = { text: "", labels: [], members: [], due: [] };
 
 export type BoardState = Maps & {
   board: Board;
   me: string;
   deleted: boolean;
+  filter: Filter;
+  setFilter: (f: Partial<Filter>) => void;
   /** Single entry point for local optimistic changes, server results and realtime events. */
   applyPatch: (p: Patch) => void;
 };
 
-const cardLabelKey = (r: { card_id: string; label_id: string }) => `${r.card_id}:${r.label_id}`;
+export const pairKey = (a: string, b: string) => `${a}:${b}`;
 
 function indexBy<T>(rows: T[], key: (r: T) => string) {
   const out: Record<string, T> = {};
@@ -30,12 +56,20 @@ function indexBy<T>(rows: T[], key: (r: T) => string) {
   return out;
 }
 
-const TABLES: Record<string, { map: keyof Maps; key: (r: Record<string, unknown>) => string }> = {
-  lists: { map: "lists", key: (r) => r.id as string },
-  cards: { map: "cards", key: (r) => r.id as string },
-  labels: { map: "labels", key: (r) => r.id as string },
-  card_labels: { map: "cardLabels", key: (r) => cardLabelKey(r as CardLabel) },
+type R = Record<string, unknown>;
+const byId = (r: R) => r.id as string;
+
+const TABLES: Record<string, { map: keyof Maps; key: (r: R) => string }> = {
+  lists: { map: "lists", key: byId },
+  cards: { map: "cards", key: byId },
+  labels: { map: "labels", key: byId },
+  card_labels: { map: "cardLabels", key: (r) => pairKey(r.card_id as string, r.label_id as string) },
   board_members: { map: "members", key: (r) => r.user_id as string },
+  card_members: { map: "cardMembers", key: (r) => pairKey(r.card_id as string, r.user_id as string) },
+  checklists: { map: "checklists", key: byId },
+  checklist_items: { map: "checklistItems", key: byId },
+  comments: { map: "comments", key: byId },
+  attachments: { map: "attachments", key: byId },
 };
 
 function createBoardStore(s: BoardSnapshot, me: string) {
@@ -43,11 +77,19 @@ function createBoardStore(s: BoardSnapshot, me: string) {
     board: s.board,
     me,
     deleted: false,
+    filter: EMPTY_FILTER,
     lists: indexBy(s.lists, (r) => r.id),
     cards: indexBy(s.cards, (r) => r.id),
     labels: indexBy(s.labels, (r) => r.id),
-    cardLabels: indexBy(s.cardLabels, cardLabelKey),
+    cardLabels: indexBy(s.cardLabels, (r) => pairKey(r.card_id, r.label_id)),
     members: indexBy(s.members, (r) => r.user_id),
+    cardMembers: indexBy(s.cardMembers, (r) => pairKey(r.card_id, r.user_id)),
+    checklists: indexBy(s.checklists, (r) => r.id),
+    checklistItems: indexBy(s.checklistItems, (r) => r.id),
+    comments: indexBy(s.comments, (r) => r.id),
+    attachments: indexBy(s.attachments, (r) => r.id),
+
+    setFilter: (f) => set((st) => ({ filter: { ...st.filter, ...f } })),
 
     applyPatch: ({ table, operation, record, old_record }) =>
       set((state) => {
@@ -57,7 +99,7 @@ function createBoardStore(s: BoardSnapshot, me: string) {
         }
         const t = TABLES[table];
         if (!t) return {};
-        const map = { ...(state[t.map] as Record<string, unknown>) };
+        const map = { ...(state[t.map] as R) };
         if (operation === "DELETE") {
           const row = old_record ?? record;
           if (!row) return {};
@@ -109,16 +151,47 @@ export function boardState(): BoardState {
 }
 
 // ---------------------------------------------------------------------------
+// Filtering
+// ---------------------------------------------------------------------------
+export const isFilterActive = (f: Filter) =>
+  !!f.text.trim() || f.labels.length > 0 || f.members.length > 0 || f.due.length > 0;
+
+function matchesFilter(s: BoardState, c: Card): boolean {
+  const f = s.filter;
+  if (!isFilterActive(f)) return true;
+  if (f.text.trim()) {
+    const q = f.text.trim().toLowerCase();
+    if (!c.title.toLowerCase().includes(q) && !(c.description ?? "").toLowerCase().includes(q)) return false;
+  }
+  if (f.labels.length && !f.labels.some((l) => s.cardLabels[pairKey(c.id, l)])) return false;
+  if (f.members.length && !f.members.some((m) => s.cardMembers[pairKey(c.id, m)])) return false;
+  if (f.due.length) {
+    const due = c.due_date ? new Date(c.due_date) : null;
+    const ok = f.due.some((d) => {
+      if (d === "none") return !due;
+      if (!due) return false;
+      if (d === "complete") return c.due_complete;
+      if (c.due_complete) return false;
+      if (d === "overdue") return isPast(due);
+      return !isPast(due) && differenceInHours(due, new Date()) < 24; // soon
+    });
+    if (!ok) return false;
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------------------
 // Selectors
 // ---------------------------------------------------------------------------
 export const useSortedLists = () =>
   useBoard(useShallow((s) => Object.values(s.lists).filter((l) => !l.archived_at).sort(byPosition)));
 
+/** Visible cards of a list (not archived, matching the active filter). */
 export const useListCards = (listId: string) =>
   useBoard(
     useShallow((s) =>
       Object.values(s.cards)
-        .filter((c) => c.list_id === listId && !c.archived_at)
+        .filter((c) => c.list_id === listId && !c.archived_at && matchesFilter(s, c))
         .sort(byPosition),
     ),
   );
@@ -133,7 +206,76 @@ export const useCardLabels = (cardId: string) =>
     ),
   );
 
+export const useCardMemberIds = (cardId: string) =>
+  useBoard(
+    useShallow((s) =>
+      Object.values(s.cardMembers)
+        .filter((cm) => cm.card_id === cardId)
+        .map((cm) => cm.user_id),
+    ),
+  );
+
 export const useMembers = () => useBoard(useShallow((s) => Object.values(s.members)));
+
+export const useLabels = () =>
+  useBoard(
+    useShallow((s) =>
+      Object.values(s.labels).sort((a, b) => (a.color + (a.name ?? "")).localeCompare(b.color + (b.name ?? ""))),
+    ),
+  );
+
+export const useChecklists = (cardId: string) =>
+  useBoard(useShallow((s) => Object.values(s.checklists).filter((c) => c.card_id === cardId).sort(byPosition)));
+
+export const useChecklistItems = (checklistId: string) =>
+  useBoard(
+    useShallow((s) =>
+      Object.values(s.checklistItems)
+        .filter((i) => i.checklist_id === checklistId)
+        .sort(byPosition),
+    ),
+  );
+
+export const useComments = (cardId: string) =>
+  useBoard(
+    useShallow((s) =>
+      Object.values(s.comments)
+        .filter((c) => c.card_id === cardId)
+        .sort((a, b) => (a.created_at < b.created_at ? 1 : -1)),
+    ),
+  );
+
+export const useAttachments = (cardId: string) =>
+  useBoard(
+    useShallow((s) =>
+      Object.values(s.attachments)
+        .filter((a) => a.card_id === cardId)
+        .sort((a, b) => (a.created_at < b.created_at ? 1 : -1)),
+    ),
+  );
+
+/** Badge counts for a card tile: [checklistDone, checklistTotal, comments, attachments]. */
+export const useCardBadges = (cardId: string) =>
+  useBoard(
+    useShallow((s) => {
+      const lists = new Set(Object.values(s.checklists).filter((c) => c.card_id === cardId).map((c) => c.id));
+      let done = 0;
+      let total = 0;
+      if (lists.size) {
+        for (const i of Object.values(s.checklistItems)) {
+          if (lists.has(i.checklist_id)) {
+            total++;
+            if (i.completed) done++;
+          }
+        }
+      }
+      let comments = 0;
+      for (const c of Object.values(s.comments)) if (c.card_id === cardId) comments++;
+      let attachments = 0;
+      for (const a of Object.values(s.attachments)) if (a.card_id === cardId) attachments++;
+      return [done, total, comments, attachments];
+    }),
+  );
 
 export function sortedCardsOf(listId: string, excludeId?: string) {
   return Object.values(boardState().cards)
@@ -146,3 +288,5 @@ export function sortedLists(excludeId?: string) {
     .filter((l) => !l.archived_at && l.id !== excludeId)
     .sort(byPosition);
 }
+
+export const memberName = (m?: BoardMember) => m?.profile?.full_name ?? m?.profile?.email ?? "Someone";

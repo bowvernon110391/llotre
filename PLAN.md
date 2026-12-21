@@ -396,16 +396,17 @@ KanGbang/
 - Notes: Next 16 `cacheComponents` is on → every per-request route needs a `loading.tsx` (Suspense) and `getSupabaseServer()` calls `await io()`. dnd-kit needs `DndContext id={useId()}` to avoid hydration mismatch.
 
 ### Phase 2 — Card Details & Extras
-- [ ] Card modal (`?card=` param, deep-linkable): title, description, labels picker, members (assignees), due date, cover color/image.
-- [ ] Labels CRUD per board + card_labels chips on cards.
-- [ ] Checklists/subtasks with progress badges on cards + checklists menu (Trello-style).
-- [ ] Comments (add, edit, delete own).
-- [ ] Attachments: upload to `/data/attachments`, download route w/ auth, delete, image preview, set as cover.
-- [ ] Archive & restore (cards + lists), board archive view.
-- [ ] Activity log per card + board activity feed.
-- [ ] Notification bell (in-app, unread badge, mark read) — triggers: added to board, assigned to card, comment on your card, card due within 24h (`pg_cron` job).
-- [ ] Search/filter panel on board (text, labels, due, members).
-- [ ] Dark mode toggle + board background picker + full mobile responsive pass.
+- [x] Card modal (`?card=` via `history.pushState`, deep-linkable, client-only render): title, description (linkified), labels, members, due date + complete, cover color/image, move, archive/restore/delete.
+- [x] Labels CRUD per board (16 colours) + label chips on cards.
+- [x] Checklists/items (rename, check, hide checked, delete) with progress bar + `done/total` badge on cards.
+- [x] Comments (add, edit, delete own) + comment count badge.
+- [x] Attachments: `POST /api/attachments` (multipart, 10 MB, mime whitelist, RLS-checked), `GET/DELETE /api/attachments/[id]` (inline only for raster images, `nosniff` + sandbox CSP), image thumbnails, make/remove cover. Deleted files cleaned via `deleted_files` queue (service-role RPCs, swept on upload/delete). `/api` excluded from `proxy.ts` (it buffers bodies).
+- [x] Archive & restore: "Archived" popover in board bar (cards + lists, restore/delete).
+- [x] Activity: card modal "Show details" merges activities with comments; board "Activity" popover (latest 50, links open card).
+- [x] Notification bell (unread badge, mark all read on open, links deep-open the card; polls every 60 s until Phase 3). `due_soon` via `pg_cron` every 15 min (once per card+due date).
+- [x] Filter panel: text, members, due (overdue / next day / none / complete), labels; clear button.
+- [x] Dark mode toggle (`next-themes`, class strategy, system default). Background picker already in create + settings. Mobile: lists snap-scroll, modal full-screen under `sm`.
+- Known: one unexplained case where a reordered card's position reverted to its original key (not reproducible after; watch for it in Phase 3 testing).
 
 ### Phase 3 — Realtime & Presence
 - [ ] Realtime wiring: subscribe to private broadcast channel `board:{id}` (trigger-fed for lists, cards, labels, card_labels, card_members, checklists, checklist_items, comments, activities, board_members) → `applyPatch`.

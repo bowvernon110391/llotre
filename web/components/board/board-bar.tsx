@@ -10,6 +10,7 @@ import { toast } from "@/lib/toast";
 import { InlineEdit } from "@/components/inline-edit";
 import { Avatar } from "@/components/avatar";
 import { SettingsIcon, StarIcon } from "@/components/icons";
+import { ActivityButton, ArchiveButton, FilterButton } from "./board-tools";
 
 export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
   const router = useRouter();
@@ -54,8 +55,11 @@ export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
       >
         <StarIcon filled={starred} className={starred ? "text-yellow-300" : ""} />
       </button>
-      <div className="ml-auto flex items-center">
-        <div className="mr-2 hidden -space-x-1.5 sm:flex">
+      <div className="ml-auto flex items-center gap-0.5">
+        <FilterButton />
+        <ActivityButton />
+        <ArchiveButton />
+        <div className="mx-2 hidden -space-x-1.5 md:flex">
           {members.slice(0, 6).map((m) => (
             <Avatar
               key={m.user_id}
@@ -70,10 +74,12 @@ export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
         </div>
         <Link
           href={`/boards/${board.id}/settings`}
+          aria-label="Settings"
+          title="Board settings"
           className="flex items-center gap-1.5 rounded px-2 py-1.5 text-sm font-medium hover:bg-white/20"
         >
           <SettingsIcon />
-          <span className="hidden sm:inline">Settings</span>
+          <span className="hidden lg:inline">Settings</span>
         </Link>
       </div>
     </>

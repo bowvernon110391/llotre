@@ -16,7 +16,8 @@ export function Modal({
   wide?: boolean;
 }) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // Popovers call preventDefault on Escape so only the innermost layer closes.
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
@@ -35,7 +36,7 @@ export function Modal({
       >
         <div className="mb-4 flex items-center justify-between">
           {title ? <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200">{title}</h2> : <span />}
-          <button aria-label="Close" onClick={onClose} className="rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <button aria-label="Close" onClick={onClose} className="relative z-10 rounded-full bg-white/80 p-1.5 hover:bg-slate-100 dark:bg-slate-900/80 dark:hover:bg-slate-800">
             <XIcon />
           </button>
         </div>
