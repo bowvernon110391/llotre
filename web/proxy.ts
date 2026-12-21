@@ -67,5 +67,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // /api is excluded: route handlers do their own auth, and the proxy would buffer upload bodies.
-  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // app icons (icon.svg, apple-icon) must load on the login page too, so skip auth for them
+  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|apple-icon|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };
