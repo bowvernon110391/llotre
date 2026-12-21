@@ -1,0 +1,4 @@
+# Files shipped to the Linux VPS via `git archive` must keep LF endings.
+*.sh text eol=lf
+deploy/** text eol=lf
+web/Dockerfile text eol=lf
