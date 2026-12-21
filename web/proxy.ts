@@ -50,7 +50,8 @@ export async function proxy(request: NextRequest) {
   const approved = claims.app_status === "approved";
   if (pathname === "/login") return redirectTo(approved ? "/boards" : "/pending");
   if (!approved && !isPublic && pathname !== "/pending") return redirectTo("/pending");
-  if (approved && pathname === "/pending") return redirectTo("/boards");
+  // No "approved -> leave /pending" redirect here: a revoked user still carries an
+  // approved JWT until it expires; /pending checks the DB and moves on itself.
   if (pathname.startsWith("/admin") && claims.app_role !== "admin") return redirectTo("/boards");
 
   return response;

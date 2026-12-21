@@ -1,0 +1,94 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { getSupabaseBrowser } from "@/lib/supabase/client";
+import { backgroundCss } from "@/lib/backgrounds";
+import { toast } from "@/lib/toast";
+import { StarIcon } from "@/components/icons";
+import { CreateBoardDialog } from "./create-board-dialog";
+
+export type BoardTile = {
+  id: string;
+  title: string;
+  background: string;
+  owned: boolean;
+  starred: boolean;
+};
+
+export function BoardGrid({ boards }: { boards: BoardTile[] }) {
+  const router = useRouter();
+  const [stars, setStars] = useState(() => new Set(boards.filter((b) => b.starred).map((b) => b.id)));
+  const [creating, setCreating] = useState(false);
+
+  async function toggleStar(id: string) {
+    const supabase = getSupabaseBrowser();
+    const on = !stars.has(id);
+    setStars((s) => {
+      const n = new Set(s);
+      if (on) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+    const { error } = on
+      ? await supabase.from("board_stars").insert({ board_id: id })
+      : await supabase.from("board_stars").delete().eq("board_id", id);
+    if (error) {
+      toast(`Couldn't update star: ${error.message}`, "error");
+      router.refresh();
+    }
+  }
+
+  const starredBoards = boards.filter((b) => stars.has(b.id));
+  const owned = boards.filter((b) => b.owned);
+  const shared = boards.filter((b) => !b.owned);
+
+  const section = (title: string, list: BoardTile[], withCreate = false) =>
+    list.length || withCreate ? (
+      <section className="mb-10">
+        <h2 className="mb-3 text-base font-semibold text-slate-700 dark:text-slate-300">{title}</h2>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {list.map((b) => (
+            <li key={b.id} className="group relative">
+              <Link
+                href={`/boards/${b.id}`}
+                style={{ background: backgroundCss(b.background) }}
+                className="block h-24 rounded-md p-3 font-semibold text-white shadow-sm transition hover:brightness-90"
+              >
+                <span className="line-clamp-2 drop-shadow">{b.title}</span>
+              </Link>
+              <button
+                aria-label={stars.has(b.id) ? "Unstar board" : "Star board"}
+                onClick={() => toggleStar(b.id)}
+                className={`absolute bottom-2 right-2 rounded p-1 text-white transition hover:scale-110 ${
+                  stars.has(b.id) ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus:opacity-100"
+                }`}
+              >
+                <StarIcon filled={stars.has(b.id)} className={stars.has(b.id) ? "text-yellow-300" : ""} />
+              </button>
+            </li>
+          ))}
+          {withCreate ? (
+            <li>
+              <button
+                onClick={() => setCreating(true)}
+                className="flex h-24 w-full items-center justify-center rounded-md bg-slate-200 text-sm text-slate-700 transition hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                Create new board
+              </button>
+            </li>
+          ) : null}
+        </ul>
+      </section>
+    ) : null;
+
+  return (
+    <>
+      {section("Starred boards", starredBoards)}
+      {section("Your boards", owned, true)}
+      {section("Shared with you", shared)}
+      {creating ? <CreateBoardDialog onClose={() => setCreating(false)} /> : null}
+    </>
+  );
+}

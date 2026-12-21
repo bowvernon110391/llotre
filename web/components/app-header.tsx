@@ -1,0 +1,34 @@
+import Link from "next/link";
+import type { Profile } from "@/lib/auth";
+import { SignOutButton } from "@/components/sign-out-button";
+import { Avatar } from "@/components/avatar";
+
+export function AppHeader({
+  profile,
+  translucent = false,
+  children,
+}: {
+  profile: Profile;
+  translucent?: boolean;
+  children?: React.ReactNode;
+}) {
+  return (
+    <header
+      className={`flex h-12 shrink-0 items-center gap-2 px-3 text-white ${
+        translucent ? "bg-black/25 backdrop-blur-sm" : "bg-trello-dark"
+      }`}
+    >
+      <Link href="/boards" className="rounded px-2 py-1 text-lg font-bold tracking-tight hover:bg-white/20">
+        KanGbang
+      </Link>
+      <div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>
+      {profile.role === "admin" ? (
+        <Link href="/admin" className="rounded px-3 py-1.5 text-sm font-medium hover:bg-white/20">
+          Admin
+        </Link>
+      ) : null}
+      <Avatar name={profile.full_name ?? profile.email} url={profile.avatar_url} size={28} />
+      <SignOutButton className="hover:bg-white/20" />
+    </header>
+  );
+}

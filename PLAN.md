@@ -382,17 +382,18 @@ KanGbang/
 - [x] Write migrations: schema, RLS, helpers, triggers (signup → pending/admin, invite auto-accept, activity, notifications, updated_at, denormalized board_id, broadcast), `realtime.messages` policies, custom access token hook. Smoke test `supabase/tests/smoke.sql` passes.
 - [x] Google OAuth (dev): login page + `/auth/callback` + `/auth/signout` + `proxy.ts` gate + `/pending` (auto-continues after approval). Unauthenticated redirects verified; **real Google login still to be clicked through by user**.
 - [x] Seed: `admin_email` only (a sample board needs a real logged-in owner; create it via the UI).
-- [ ] Minimal `/admin` approve/reject (pulled forward from Phase 1 so the approval flow can be tested end to end).
-- [ ] **Skeleton deploy to `proyek.bullsh.id`**: trimmed self-hosted Supabase + Caddy + Next.js "hello + Google login" — proves TLS, Kong routing, OAuth redirects and websocket upgrade through Caddy before any features are built.
+- [x] Minimal `/admin` approve/reject/revoke (`/api/admin/users/[id]`, service role).
+- [ ] **Skeleton deploy to `proyek.bullsh.id`**: trimmed self-hosted Supabase + Caddy + Next.js "hello + Google login" — proves TLS, Kong routing, OAuth redirects and websocket upgrade through Caddy before any features are built. *(Skipped for now at user's choice; do before Phase 3.)*
 
-### Phase 1 — Core Board (vertical slice)
-- [ ] `/boards` grid + create/rename/delete board + star/unstar; backgrounds presets.
-- [ ] Zustand board store with `applyPatch` API (shared by optimistic updates and later realtime).
-- [ ] Board view: lists CRUD + inline rename, "Add a card" composer, card CRUD.
-- [ ] dnd-kit DnD: reorder cards within list, move across lists, reorder lists — optimistic + string fractional keys.
-- [ ] Board settings: invite members by email, remove member; invite auto-accept on login.
-- [ ] Admin approval page `/admin` (approve/reject pending users).
-- [ ] Basic Trello-like styling pass (header, lists, cards, menus, empty states).
+### Phase 1 — Core Board (vertical slice) — done 2026-12-21
+- [x] `/boards` grid (starred / yours / shared) + create (background + optional To Do/Doing/Done) + star/unstar; rename inline in board bar; delete in settings.
+- [x] Zustand board store **per board via React context** (no module global → no SSR cross-request leak) with `applyPatch`; `boardState()` for event handlers.
+- [x] Board view: lists CRUD + inline rename + archive/delete, "Add a card" composer (bottom + top), card quick-edit (rename/archive/delete).
+- [x] dnd-kit DnD: reorder cards within list, move across lists (live during drag), reorder lists — optimistic + string fractional keys. Verified persisted after reload.
+- [x] Board settings: title/background, members (remove/leave), invite by email (approved users added instantly by trigger), cancel invite, delete board (type title).
+- [x] Admin approval page `/admin`.
+- [x] Basic Trello-like styling (header, 272px lists, cards, menus, skeletons via `loading.tsx`).
+- Notes: Next 16 `cacheComponents` is on → every per-request route needs a `loading.tsx` (Suspense) and `getSupabaseServer()` calls `await io()`. dnd-kit needs `DndContext id={useId()}` to avoid hydration mismatch.
 
 ### Phase 2 — Card Details & Extras
 - [ ] Card modal (`?card=` param, deep-linkable): title, description, labels picker, members (assignees), due date, cover color/image.
