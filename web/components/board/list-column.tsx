@@ -71,7 +71,8 @@ export function ListColumn({ list }: { list: List }) {
 
       {composerTop ? <AddCardComposer listId={list.id} atTop open onDone={() => setComposerTop(false)} /> : null}
 
-      <div className="flex min-h-2 flex-col gap-2 overflow-y-auto px-2 pb-1">
+      {/* pt/pb give the cards' hover ring (ring-2, drawn outside the box) room inside the scroll clip */}
+      <div className="flex min-h-2 flex-col gap-2 overflow-y-auto px-2 pt-0.5 pb-1">
         <SortableContext items={cards.map((c) => `card:${c.id}`)} strategy={verticalListSortingStrategy}>
           {cards.map((c) => (
             <CardTile key={c.id} card={c} />
