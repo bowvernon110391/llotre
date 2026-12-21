@@ -38,12 +38,19 @@ export type DueFilter = "overdue" | "soon" | "none" | "complete";
 export type Filter = { text: string; labels: string[]; members: string[]; due: DueFilter[] };
 export const EMPTY_FILTER: Filter = { text: "", labels: [], members: [], due: [] };
 
+export type PresenceUser = { user_id: string; name: string; avatar_url: string | null; card_id: string | null };
+
 export type BoardState = Maps & {
   board: Board;
   me: string;
   deleted: boolean;
+  removed: boolean;
   filter: Filter;
+  presence: PresenceUser[];
   setFilter: (f: Partial<Filter>) => void;
+  setPresence: (p: PresenceUser[]) => void;
+  replaceSnapshot: (s: BoardSnapshot) => void;
+  markRemoved: () => void;
   /** Single entry point for local optimistic changes, server results and realtime events. */
   applyPatch: (p: Patch) => void;
 };
@@ -72,12 +79,14 @@ const TABLES: Record<string, { map: keyof Maps; key: (r: R) => string }> = {
   attachments: { map: "attachments", key: byId },
 };
 
-function createBoardStore(s: BoardSnapshot, me: string) {
-  return createStore<BoardState>()((set) => ({
-    board: s.board,
-    me,
-    deleted: false,
-    filter: EMPTY_FILTER,
+/** Stable identity of a row in the store, e.g. "cards:<id>" (null for tables the store ignores). */
+export function rowKey(table: string, record: R | null | undefined): string | null {
+  const t = TABLES[table];
+  return t && record ? `${table}:${t.key(record)}` : null;
+}
+
+function mapsFrom(s: BoardSnapshot): Maps {
+  return {
     lists: indexBy(s.lists, (r) => r.id),
     cards: indexBy(s.cards, (r) => r.id),
     labels: indexBy(s.labels, (r) => r.id),
@@ -88,8 +97,23 @@ function createBoardStore(s: BoardSnapshot, me: string) {
     checklistItems: indexBy(s.checklistItems, (r) => r.id),
     comments: indexBy(s.comments, (r) => r.id),
     attachments: indexBy(s.attachments, (r) => r.id),
+  };
+}
+
+function createBoardStore(s: BoardSnapshot, me: string) {
+  return createStore<BoardState>()((set) => ({
+    board: s.board,
+    me,
+    deleted: false,
+    removed: false,
+    filter: EMPTY_FILTER,
+    presence: [],
+    ...mapsFrom(s),
 
     setFilter: (f) => set((st) => ({ filter: { ...st.filter, ...f } })),
+    setPresence: (presence) => set({ presence }),
+    replaceSnapshot: (snap) => set({ board: snap.board, ...mapsFrom(snap) }),
+    markRemoved: () => set({ removed: true }),
 
     applyPatch: ({ table, operation, record, old_record }) =>
       set((state) => {
@@ -142,6 +166,13 @@ export function useBoard<T>(selector: (s: BoardState) => T): T {
   const store = useContext(Ctx);
   if (!store) throw new Error("useBoard outside BoardStoreProvider");
   return useStore(store, selector);
+}
+
+/** The board store itself (for effects that outlive a render, e.g. realtime). */
+export function useBoardApi(): StoreApi<BoardState> {
+  const store = useContext(Ctx);
+  if (!store) throw new Error("useBoardApi outside BoardStoreProvider");
+  return store;
 }
 
 /** Current state of the mounted board (event handlers only). */
@@ -290,3 +321,7 @@ export function sortedLists(excludeId?: string) {
 }
 
 export const memberName = (m?: BoardMember) => m?.profile?.full_name ?? m?.profile?.email ?? "Someone";
+
+/** Other users currently viewing this card (presence). */
+export const useCardViewers = (cardId: string) =>
+  useBoard(useShallow((s) => s.presence.filter((p) => p.card_id === cardId && p.user_id !== s.me)));

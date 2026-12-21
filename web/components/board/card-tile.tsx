@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { format, isPast, differenceInHours } from "date-fns";
-import { useBoard, useCardBadges, useCardLabels, useCardMemberIds, memberName } from "@/lib/store/board-store";
+import { useBoard, useCardBadges, useCardLabels, useCardMemberIds, useCardViewers, memberName } from "@/lib/store/board-store";
 import { deleteCard, updateCard } from "@/lib/mutations/board";
 import { attachmentUrl } from "@/lib/mutations/attachments";
 import { dragClock, openCard } from "@/lib/card-url";
@@ -18,6 +18,7 @@ function CardBody({ card }: { card: Card }) {
   const memberIds = useCardMemberIds(card.id);
   const members = useBoard((s) => s.members);
   const [done, total, comments, attachments] = useCardBadges(card.id);
+  const viewers = useCardViewers(card.id);
   const due = card.due_date ? new Date(card.due_date) : null;
   const dueClass = !due
     ? ""
@@ -51,6 +52,12 @@ function CardBody({ card }: { card: Card }) {
         </div>
       ) : null}
       <div className="break-words text-sm">{card.title}</div>
+      {viewers.length ? (
+        <div className="mt-1 flex items-center gap-1 text-[11px] text-trello" title={viewers.map((v) => v.name).join(", ") + " viewing"}>
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-trello" />
+          {viewers.length === 1 ? `${viewers[0].name.split(" ")[0]} is viewing` : `${viewers.length} viewing`}
+        </div>
+      ) : null}
       {due || card.description || total || comments || attachments || memberIds.length ? (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
           {due ? (

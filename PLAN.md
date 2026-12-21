@@ -409,11 +409,12 @@ KanGbang/
 - Known: one unexplained case where a reordered card's position reverted to its original key (not reproducible after; watch for it in Phase 3 testing).
 
 ### Phase 3 — Realtime & Presence
-- [ ] Realtime wiring: subscribe to private broadcast channel `board:{id}` (trigger-fed for lists, cards, labels, card_labels, card_members, checklists, checklist_items, comments, activities, board_members) → `applyPatch`.
-- [ ] Optimistic-echo dedupe + reconnect snapshot refetch.
-- [ ] Presence: avatar stack in header, "viewing" indicator on cards.
-- [ ] Per-user notifications channel for the bell.
-- [ ] Multi-browser manual test: two accounts editing the same board.
+- [x] Realtime wiring (`components/board/board-realtime.tsx`): private `board:{id}` channel, trigger broadcasts → `applyPatch`; new members get their profile fetched; being removed → redirect; board deleted → redirect; background follows store (`BoardShell`).
+- [x] Echo handling (`lib/pending.ts`): rows with an in-flight local write (incl. the dragged row for the whole drag) hold remote patches; the last held patch is applied 1.5 s after the write settles. Reconnect → full snapshot refetch (`lib/board-snapshot.ts`, shared with SSR).
+- [x] Presence: green dot + "viewing now" on header avatars (online first), "X is viewing" on card tiles, "also viewing" in the card modal (tracks `?card=`).
+- [x] Per-user `user:{id}` channel for the bell (5-min poll kept as safety net).
+- [x] Two-account test via `web/scripts/realtime-smoke.mjs` (local-only second user `tester2@example.com`): both directions verified (insert / rename / comment from script appeared in browser; browser rename reached script; presence + card viewing seen both ways); non-member channel join rejected (`Unauthorized`).
+- Observed: local broadcasts sometimes arrive in ~2–6 s batches instead of instantly — check latency on the VPS before tuning. Reconnect resync is implemented but not yet exercised (needs a network drop test).
 
 ### Phase 4 — Production hardening (`proyek.bullsh.id`; skeleton already deployed in Phase 0)
 - [ ] `docker-compose.yml`: `web` (Next.js standalone image, volume `/data/attachments`), `caddy`, Supabase stack; env files on server (not committed).

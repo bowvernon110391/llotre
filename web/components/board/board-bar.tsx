@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useShallow } from "zustand/react/shallow";
 import { useBoard, useMembers } from "@/lib/store/board-store";
 import { updateBoard } from "@/lib/mutations/board";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
@@ -17,7 +18,10 @@ export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
   const board = useBoard((s) => s.board);
   const deleted = useBoard((s) => s.deleted);
   const members = useMembers();
+  const online = useBoard(useShallow((s) => s.presence.map((p) => p.user_id)));
   const [starred, setStarred] = useState(initialStarred);
+  // online members first
+  const sortedMembers = [...members].sort((a, b) => Number(online.includes(b.user_id)) - Number(online.includes(a.user_id)));
 
   useEffect(() => {
     if (deleted) {
@@ -60,14 +64,17 @@ export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
         <ActivityButton />
         <ArchiveButton />
         <div className="mx-2 hidden -space-x-1.5 md:flex">
-          {members.slice(0, 6).map((m) => (
-            <Avatar
-              key={m.user_id}
-              name={m.profile?.full_name ?? m.profile?.email ?? "?"}
-              url={m.profile?.avatar_url}
-              size={26}
-            />
-          ))}
+          {sortedMembers.slice(0, 6).map((m) => {
+            const isOnline = online.includes(m.user_id);
+            return (
+              <span key={m.user_id} className={`relative ${isOnline ? "" : "opacity-60"}`} title={`${m.profile?.full_name ?? m.profile?.email}${isOnline ? " · viewing now" : ""}`}>
+                <Avatar name={m.profile?.full_name ?? m.profile?.email ?? "?"} url={m.profile?.avatar_url} size={26} />
+                {isOnline ? (
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-white" />
+                ) : null}
+              </span>
+            );
+          })}
           {members.length > 6 ? (
             <span className="ml-2 text-xs">+{members.length - 6}</span>
           ) : null}

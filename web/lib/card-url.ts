@@ -15,3 +15,7 @@ export function closeCard() {
 
 /** Timestamp of the last drag end, so the click that follows a drop doesn't open the card. */
 export const dragClock = { lastEnd: 0 };
+
+export function markDragEnd() {
+  dragClock.lastEnd = Date.now();
+}

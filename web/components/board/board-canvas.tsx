@@ -27,7 +27,8 @@ import { boardState, sortedCardsOf, sortedLists, useSortedLists } from "@/lib/st
 import { keyAtIndex, keyBetween } from "@/lib/positions";
 import { persistCardMove, persistListMove } from "@/lib/mutations/board";
 import type { Card, List } from "@/lib/types";
-import { dragClock } from "@/lib/card-url";
+import { markDragEnd } from "@/lib/card-url";
+import { beginWrite, endWrite } from "@/lib/pending";
 import { ListColumn, ListPreview } from "./list-column";
 import { CardPreview } from "./card-tile";
 import { AddListComposer } from "./add-list";
@@ -46,6 +47,7 @@ export function BoardCanvas() {
   const dndId = useId(); // stable across SSR/hydration (dnd-kit aria ids)
   const [active, setActive] = useState<Active>(null);
   const original = useRef<Card | List | null>(null);
+  const dragKey = useRef<string | null>(null);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -83,6 +85,9 @@ export function BoardCanvas() {
   function onDragStart({ active: a }: DragStartEvent) {
     const { type, id } = parse(a.id);
     const s = boardState();
+    // hold realtime echoes for the dragged row until the drop is persisted
+    dragKey.current = `${type === "card" ? "cards" : "lists"}:${id}`;
+    beginWrite([dragKey.current]);
     if (type === "card" && s.cards[id]) {
       original.current = s.cards[id];
       setActive({ type: "card", card: s.cards[id] });
@@ -122,9 +127,10 @@ export function BoardCanvas() {
   function onDragEnd({ active: a, over }: DragEndEvent) {
     const act = parse(a.id);
     const orig = original.current;
-    dragClock.lastEnd = Date.now();
+    markDragEnd();
     setActive(null);
     original.current = null;
+    releaseDrag();
     if (!orig) return;
     const s = boardState();
 
@@ -167,8 +173,16 @@ export function BoardCanvas() {
     }
   }
 
+  function releaseDrag() {
+    // persist*() runs its own beginWrite synchronously before this release takes effect
+    const k = dragKey.current;
+    dragKey.current = null;
+    if (k) queueMicrotask(() => endWrite([k]));
+  }
+
   function onDragCancel() {
-    dragClock.lastEnd = Date.now();
+    markDragEnd();
+    releaseDrag();
     const orig = original.current;
     if (orig) {
       boardState().applyPatch({ table: "list_id" in orig ? "cards" : "lists", operation: "UPDATE", record: orig });

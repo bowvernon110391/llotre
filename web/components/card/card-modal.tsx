@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- authenticated same-origin route */
 import { useRef, useState } from "react";
 import { format, isPast, differenceInHours } from "date-fns";
-import { useBoard, useCardLabels, useCardMemberIds, useChecklists, memberName } from "@/lib/store/board-store";
+import { useBoard, useCardLabels, useCardMemberIds, useCardViewers, useChecklists, memberName } from "@/lib/store/board-store";
 import { deleteCard, updateCard } from "@/lib/mutations/board";
 import { attachmentUrl, uploadAttachments } from "@/lib/mutations/attachments";
 import { closeCard } from "@/lib/card-url";
@@ -61,10 +61,17 @@ export function CardModal({ cardId }: { cardId: string }) {
   const labels = useCardLabels(cardId);
   const memberIds = useCardMemberIds(cardId);
   const checklists = useChecklists(cardId);
+  const viewers = useCardViewers(cardId);
   const [pop, setPop] = useState<PopKey>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [title, setTitle] = useState(card.title);
+  // adopt remote renames (realtime) — derived-state pattern
+  const [seenTitle, setSeenTitle] = useState(card.title);
+  if (card.title !== seenTitle) {
+    setSeenTitle(card.title);
+    setTitle(card.title);
+  }
   const [descDraft, setDescDraft] = useState<string | null>(null);
 
   const close = () => setPop(null);
@@ -121,8 +128,20 @@ export function CardModal({ cardId }: { cardId: string }) {
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())}
           className="w-full resize-none rounded border-0 bg-transparent px-1 text-xl font-semibold outline-none focus:bg-white focus:ring-2 focus:ring-trello dark:focus:bg-slate-800"
         />
-        <div className="px-1 text-sm text-slate-500">
-          in list <span className="font-medium underline">{list?.title ?? "?"}</span>
+        <div className="flex flex-wrap items-center gap-2 px-1 text-sm text-slate-500">
+          <span>
+            in list <span className="font-medium underline">{list?.title ?? "?"}</span>
+          </span>
+          {viewers.length ? (
+            <span className="flex items-center gap-1.5 rounded-full bg-trello/10 px-2 py-0.5 text-xs text-trello">
+              <span className="flex -space-x-1">
+                {viewers.slice(0, 4).map((v) => (
+                  <Avatar key={v.user_id} name={v.name} url={v.avatar_url} size={18} />
+                ))}
+              </span>
+              also viewing
+            </span>
+          ) : null}
         </div>
       </div>
 

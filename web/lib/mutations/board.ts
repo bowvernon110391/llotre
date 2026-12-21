@@ -1,7 +1,8 @@
 "use client";
 
 import { getSupabaseBrowser } from "@/lib/supabase/client";
-import { boardState, sortedCardsOf, sortedLists } from "@/lib/store/board-store";
+import { boardState, rowKey, sortedCardsOf, sortedLists } from "@/lib/store/board-store";
+import { beginWrite, endWrite } from "@/lib/pending";
 import { keyBetween } from "@/lib/positions";
 import { toast } from "@/lib/toast";
 import type { Board, Card, List, Patch } from "@/lib/types";
@@ -22,17 +23,30 @@ export async function mutate(
   serverTable?: string,
 ): Promise<boolean> {
   const { applyPatch } = boardState();
-  optimistic.forEach(applyPatch);
-  const { error, data } = await request();
-  if (error) {
-    rollback.forEach(applyPatch);
-    toast(`Couldn't save: ${error.message}`, "error");
-    return false;
+  // Rows touched by this write: realtime echoes for them are held until it settles.
+  const keys = [
+    ...new Set(
+      [...optimistic, ...rollback]
+        .map((p) => rowKey(p.table, p.record ?? p.old_record))
+        .filter((k): k is string => !!k),
+    ),
+  ];
+  beginWrite(keys);
+  try {
+    optimistic.forEach(applyPatch);
+    const { error, data } = await request();
+    if (error) {
+      rollback.forEach(applyPatch);
+      toast(`Couldn't save: ${error.message}`, "error");
+      return false;
+    }
+    if (serverTable && data && typeof data === "object" && !Array.isArray(data)) {
+      applyPatch({ table: serverTable, operation: "UPDATE", record: data as Record<string, unknown> });
+    }
+    return true;
+  } finally {
+    endWrite(keys);
   }
-  if (serverTable && data && typeof data === "object" && !Array.isArray(data)) {
-    applyPatch({ table: serverTable, operation: "UPDATE", record: data as Record<string, unknown> });
-  }
-  return true;
 }
 
 export const upsert = (table: string, record: object): Patch => ({

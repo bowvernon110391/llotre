@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import type { Notification } from "@/lib/types";
 import { Popover } from "@/components/popover";
@@ -46,10 +47,37 @@ export function NotificationBell({ userId }: { userId: string }) {
         .limit(30)
         .then(({ data }: { data: unknown }) => !cancelled && setItems((data ?? []) as Notification[]));
     void load();
-    const t = setInterval(load, 60_000); // Phase 3 replaces this with the user:{id} realtime channel
+
+    // Live updates on the private user:{id} channel (DB trigger broadcast).
+    const supabase = getSupabaseBrowser();
+    let channel: RealtimeChannel | null = null;
+    let joinedOnce = false;
+    void supabase.realtime.setAuth().then(() => {
+      if (cancelled) return;
+      channel = supabase
+        .channel(`user:${userId}`, { config: { private: true } })
+        .on("broadcast", { event: "*" }, ({ payload }: { payload: unknown }) => {
+          const p = payload as { operation: string; record?: Notification; old_record?: Notification };
+          setItems((xs) => {
+            if (p.operation === "DELETE") return xs.filter((n) => n.id !== p.old_record?.id);
+            if (!p.record) return xs;
+            const rest = xs.filter((n) => n.id !== p.record!.id);
+            return [p.record, ...rest].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 30);
+          });
+        })
+        .subscribe((status: string) => {
+          if (status === "SUBSCRIBED") {
+            if (joinedOnce) void load(); // reconnect: refetch
+            joinedOnce = true;
+          }
+        });
+    });
+    const t = setInterval(load, 5 * 60_000); // safety net
+
     return () => {
       cancelled = true;
       clearInterval(t);
+      if (channel) void supabase.removeChannel(channel);
     };
   }, [userId]);
 
