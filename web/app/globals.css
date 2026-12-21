@@ -14,6 +14,25 @@ body {
   @apply bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100;
 }
 
+/* Tailwind v4 resets buttons to cursor: default — restore the hand cursor on clickables. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="checkbox"],
+  [role="option"],
+  summary,
+  select,
+  label:has(> input[type="checkbox"]),
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
 @utility input {
   @apply w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-trello focus:ring-2 focus:ring-trello/30 dark:border-slate-600 dark:bg-slate-800;
 }
