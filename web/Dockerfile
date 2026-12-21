@@ -13,7 +13,8 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build && rm -f .next/standalone/.env .next/standalone/.env.*
+# public/ may be empty (git doesn't track empty dirs) -> make sure it exists for the COPY below.
+RUN mkdir -p public && npm run build && rm -f .next/standalone/.env .next/standalone/.env.*
 
 FROM node:22-alpine AS run
 WORKDIR /app
