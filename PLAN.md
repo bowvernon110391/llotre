@@ -424,10 +424,11 @@ KanGbang/
 
 ### Phase 4 — Production hardening (`proyek.bullsh.id`; skeleton already deployed in Phase 0)
 - 2026-12-21 decisions: VPS = Ubuntu 24.04, 4 CPU / 7.7 GB, Docker 29 + Compose v5. **Host Caddy 2.6.2 (systemd) already owns 80/443** → reuse it (site block `deploy/Caddyfile.proyek`), no Caddy container. `proyek.bullsh.id` currently points to Planka (:21210) → **replace it** with Llotre. Supabase = official `docker/` dir (pinned commit) + `deploy/docker-compose.override.yml` (images pinned to the local CLI versions, storage/imgproxy/functions/pooler disabled, 127.0.0.1 ports 21220 web / 21221 gateway / 21222 db). Runbook: `deploy/README.md`. `web/Dockerfile` (standalone) builds and runs locally.
-- [ ] `docker-compose.yml`: `web` (Next.js standalone image, volume `/data/attachments`), `caddy`, Supabase stack; env files on server (not committed).
-- [ ] `Caddyfile`: TLS for `proyek.bullsh.id`; `/rest/v1`, `/auth/v1`, `/realtime/v1` → Kong; `/` → web.
-- [ ] Configure GoTrue (`SITE_URL`, `API_EXTERNAL_URL`, Google provider creds, allowed redirects) + Google Console prod redirect URI.
-- [ ] Apply migrations on prod, insert `app_private.settings('admin_email', ...)`, log in with the admin Google account.
+- [x] **LIVE 2026-12-21** at https://proyek.bullsh.id (admin logged in via Google). Stack in `~/apps/llotre` (see `deploy/README.md`).
+- [x] Compose: official Supabase docker + `deploy/docker-compose.override.yml` + `web` (standalone image, attachments volume).
+- [x] Host Caddy block (`deploy/Caddyfile.proyek`): `/auth/v1`, `/rest/v1`, `/realtime/v1` → gateway; `/` → web.
+- [x] GoTrue prod config + Google creds + Console redirect URI.
+- [x] Migrations 001–013 on prod, `admin_email` set. Lessons: self-hosted doesn't auto-grant public tables (→ 000013); standalone route-handler origin is `0.0.0.0:3000` behind Caddy (→ relative redirects in `/auth/*`).
 - [ ] Backups (pg_dump + attachments, off-VPS copy, one test restore) + basic uptime/health check.
 - [ ] Lock down: Studio/Postgres/Kong admin ports not public (SSH tunnel only), firewall only 80/443/22.
 - [ ] Security checklist: service key server-only, attachment limits, RLS spot-checks, HTTPS-only cookies.
