@@ -41,14 +41,17 @@ export function endWrite(keys: string[]) {
       inflight.set(k, n);
       continue;
     }
+    // Last write for this row is done: it is no longer in flight, only in its grace period
+    // (the timer). Leaving the count at 1 here made the row "pending" forever, so every
+    // later remote patch for it was held and never applied.
+    inflight.delete(k);
     const prev = timers.get(k);
     if (prev) clearTimeout(prev);
     timers.set(
       k,
       setTimeout(() => {
         timers.delete(k);
-        if ((inflight.get(k) ?? 0) > 0) return;
-        inflight.delete(k);
+        if ((inflight.get(k) ?? 0) > 0) return; // a new write started meanwhile; it will settle later
         const p = held.get(k);
         held.delete(k);
         if (p && flush) flush(p);
