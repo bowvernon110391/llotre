@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+/* class-based dark mode (next-themes toggles `.dark` on <html>) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-trello: #0079bf;
+  --color-trello-dark: #026aa7;
+  --color-list: #f1f2f4;
+}
+
+body {
+  @apply bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+}

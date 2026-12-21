@@ -1,0 +1,61 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+
+const PUBLIC_PATHS = ["/login", "/auth/"];
+
+/**
+ * Refreshes the Supabase session cookie and gates routes using JWT claims
+ * (app_status / app_role from the custom access token hook). Pages re-check
+ * against the DB, and RLS is the real security boundary.
+ */
+export async function proxy(request: NextRequest) {
+  let response = NextResponse.next({ request });
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: (toSet) => {
+          toSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
+          toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        },
+      },
+    },
+  );
+
+  // Must run before any redirect so refreshed cookies are written.
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims as { app_status?: string; app_role?: string } | undefined;
+
+  const { pathname } = request.nextUrl;
+  const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p));
+  if (pathname.startsWith("/api/")) return response; // route handlers do their own auth
+
+  const redirectTo = (path: string) => {
+    const url = request.nextUrl.clone();
+    url.pathname = path;
+    url.search = "";
+    const res = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => res.cookies.set(c));
+    return res;
+  };
+
+  if (!claims) {
+    return isPublic ? response : redirectTo("/login");
+  }
+
+  const approved = claims.app_status === "approved";
+  if (pathname === "/login") return redirectTo(approved ? "/boards" : "/pending");
+  if (!approved && !isPublic && pathname !== "/pending") return redirectTo("/pending");
+  if (approved && pathname === "/pending") return redirectTo("/boards");
+  if (pathname.startsWith("/admin") && claims.app_role !== "admin") return redirectTo("/boards");
+
+  return response;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+};
