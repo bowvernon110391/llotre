@@ -3,6 +3,7 @@ import { getSupabaseServer } from "@/lib/supabase/server";
 import { AppHeader } from "@/components/app-header";
 import { Avatar } from "@/components/avatar";
 import { UserActions } from "./user-actions";
+import { SettingsPanel } from "./settings-panel";
 
 const STATUS_STYLE: Record<string, string> = {
   pending: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
@@ -17,6 +18,8 @@ export default async function AdminPage() {
     .from("profiles")
     .select("id, email, full_name, avatar_url, role, status, created_at")
     .order("created_at", { ascending: false });
+  const { data: settings } = await supabase.rpc("get_app_settings");
+  const autoApprove = (settings as { auto_approve_share_links?: boolean } | null)?.auto_approve_share_links ?? false;
 
   const pendingCount = users?.filter((u) => u.status === "pending").length ?? 0;
 
@@ -24,7 +27,9 @@ export default async function AdminPage() {
     <div className="flex flex-1 flex-col bg-slate-50 dark:bg-slate-950">
       <AppHeader profile={me} />
       <main className="mx-auto w-full max-w-4xl p-4 sm:p-6">
-        <h1 className="text-xl font-semibold">Users</h1>
+        <h1 className="text-xl font-semibold">Admin</h1>
+        <SettingsPanel autoApprove={autoApprove} />
+        <h2 className="mt-8 text-lg font-semibold">Users</h2>
         <p className="mt-1 text-sm text-slate-500">
           {pendingCount ? `${pendingCount} waiting for approval.` : "No one is waiting for approval."}
         </p>

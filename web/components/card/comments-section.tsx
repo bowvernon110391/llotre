@@ -9,22 +9,26 @@ import { describeActivity } from "@/lib/activity";
 import type { Activity, Comment } from "@/lib/types";
 import { Avatar } from "@/components/avatar";
 import { CommentIcon } from "@/components/icons";
-import { CommentBody, MentionInput, type Picked } from "./mention-input";
-import { mentionsIn, plainBody, toMarkup } from "@/lib/mentions";
+import { RichEditor } from "@/components/editor/rich-editor";
+import { MarkdownView } from "@/components/editor/markdown-view";
 
 type Entry = { kind: "comment"; at: string; c: Comment } | { kind: "activity"; at: string; a: Activity };
 
-export function CommentsSection({ cardId }: { cardId: string }) {
+export function CommentsSection({
+  cardId,
+  onView,
+}: {
+  cardId: string;
+  onView?: (src: string, alt: string) => void;
+}) {
   const comments = useComments(cardId);
   const me = useBoard((s) => s.me);
   const members = useBoard((s) => s.members);
   const lists = useBoard((s) => s.lists);
-  const [draft, setDraft] = useState("");
-  const [focused, setFocused] = useState(false);
+  const [composing, setComposing] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [activities, setActivities] = useState<Activity[] | null>(null);
-  const [picked, setPicked] = useState<Picked[]>([]);
-  const [editing, setEditing] = useState<{ id: string; body: string; picked: Picked[] } | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
 
   useEffect(() => {
     if (!showDetails) return;
@@ -49,13 +53,9 @@ export function CommentsSection({ cardId }: { cardId: string }) {
 
   const meMember = members[me];
 
-  function submit() {
-    const body = toMarkup(draft.trim(), picked);
-    if (!body) return;
-    void addComment(cardId, body);
-    setDraft("");
-    setPicked([]);
-    setFocused(false);
+  function submit(body: string) {
+    if (body) void addComment(cardId, body);
+    setComposing(false);
   }
 
   return (
@@ -70,25 +70,26 @@ export function CommentsSection({ cardId }: { cardId: string }) {
 
       <div className="mb-4 flex gap-2">
         <Avatar name={memberName(meMember)} url={meMember?.profile?.avatar_url} size={32} />
-        <div className="flex-1">
-          <MentionInput
-            value={draft}
-            onChange={setDraft}
-            picked={picked}
-            onPick={setPicked}
-            rows={focused ? 3 : 1}
-            placeholder="Write a comment… (type @ to mention)"
-            onFocus={() => setFocused(true)}
-            onSubmit={submit}
-          />
-          {focused ? (
-            <div className="mt-1 flex gap-1">
-              <button className="btn-primary" disabled={!draft.trim()} onMouseDown={(e) => e.preventDefault()} onClick={submit}>
-                Save
-              </button>
-              <button className="btn-subtle" onClick={() => { setFocused(false); setDraft(""); setPicked([]); }}>Cancel</button>
-            </div>
-          ) : null}
+        <div className="min-w-0 flex-1">
+          {composing ? (
+            <RichEditor
+              value=""
+              cardId={cardId}
+              me={me}
+              mentions
+              minHeight="4rem"
+              placeholder="Write a comment… (type @ to mention)"
+              onSave={submit}
+              onCancel={() => setComposing(false)}
+            />
+          ) : (
+            <button
+              className="block w-full rounded-lg bg-white px-3 py-2 text-left text-sm text-slate-500 shadow-[0_1px_1px_rgba(9,30,66,0.25)] hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700"
+              onClick={() => setComposing(true)}
+            >
+              Write a comment…
+            </button>
+          )}
         </div>
       </div>
 
@@ -121,39 +122,34 @@ export function CommentsSection({ cardId }: { cardId: string }) {
                     {c.updated_at !== c.created_at ? " (edited)" : ""}
                   </span>
                 </div>
-                {editing?.id === c.id ? (
+                {editing === c.id ? (
                   <div className="mt-1">
-                    <MentionInput
-                      autoFocus
-                      value={editing.body}
-                      onChange={(body) => setEditing((ed) => ed && { ...ed, body })}
-                      picked={editing.picked}
-                      onPick={(p) => setEditing((ed) => ed && { ...ed, picked: p })}
+                    <RichEditor
+                      value={c.body}
+                      cardId={cardId}
+                      me={me}
+                      mentions
+                      minHeight="4rem"
                       onCancel={() => setEditing(null)}
+                      onSave={(body) => {
+                        if (body && body !== c.body) void editComment(c.id, body);
+                        setEditing(null);
+                      }}
                     />
-                    <div className="mt-1 flex gap-1">
-                      <button
-                        className="btn-primary"
-                        disabled={!editing.body.trim()}
-                        onClick={() => {
-                          const body = toMarkup(editing.body.trim(), editing.picked);
-                          if (body !== c.body) void editComment(c.id, body);
-                          setEditing(null);
-                        }}
-                      >
-                        Save
-                      </button>
-                      <button className="btn-subtle" onClick={() => setEditing(null)}>Cancel</button>
-                    </div>
                   </div>
                 ) : (
-                  <div className="mt-1 whitespace-pre-wrap break-words rounded-lg bg-white px-3 py-2 shadow-[0_1px_1px_rgba(9,30,66,0.25)] dark:bg-slate-800">
-                    <CommentBody body={c.body} me={me} />
+                  <div className="mt-1 rounded-lg bg-white px-3 py-2 shadow-[0_1px_1px_rgba(9,30,66,0.25)] dark:bg-slate-800">
+                    <MarkdownView
+                      value={c.body}
+                      me={me}
+                      onChange={own ? (body) => body && body !== c.body && void editComment(c.id, body) : undefined}
+                      onImageClick={onView}
+                    />
                   </div>
                 )}
-                {own && editing?.id !== c.id ? (
+                {own && editing !== c.id ? (
                   <div className="mt-1 flex gap-3 text-xs text-slate-500">
-                    <button className="underline" onClick={() => setEditing({ id: c.id, body: plainBody(c.body), picked: mentionsIn(c.body) })}>Edit</button>
+                    <button className="underline" onClick={() => setEditing(c.id)}>Edit</button>
                     <button className="underline" onClick={() => confirm("Delete this comment?") && deleteComment(c.id)}>
                       Delete
                     </button>

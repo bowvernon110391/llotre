@@ -433,6 +433,25 @@ KanGbang/
 - [x] Lock down: ufw active, default deny; only 22/80/443(+udp) + rustdesk open. Llotre/Supabase ports bind 127.0.0.1 (Studio/psql via SSH tunnel). Planka stopped (data kept).
 - [ ] Security checklist: service key server-only, attachment limits, RLS spot-checks, HTTPS-only cookies.
 
+### Phase 5 — Rich text + auto-approve — done 2026-12-21 (local)
+Decisions (user): Tiptap v3 WYSIWYG; description = click-to-edit with Save/Cancel; comments use the same editor with @mention as a Tiptap node; fixed toolbar + markdown input rules + slash menu + bubble menu; code highlighting (lowlight); clickable task checkboxes in read view; paste/drop image → card attachment + inline image. Storage stays **markdown text** (`cards.description`, `comments.body`); mention markup `@[Name](uuid)` unchanged (SQL mention regex keeps working). Auto-approve = **only users who join through a valid share link**, admin toggle in `/admin`, default **ON**, existing pending users untouched.
+
+**A. Auto-approve (migration `000014_auto_approve`)**
+- [x] `app_private.settings` row `auto_approve_share_links = 'on'` (insert … on conflict do nothing).
+- [x] RPCs: `get_app_settings()` (admin only, jsonb), `set_app_setting(key, value)` (admin only, whitelisted key/values), `auto_approve_enabled()` (any signed-in user; join page wording). Explicit grants.
+- [x] `join_board_by_link`: pending + setting on → profile `approved` (+ `reviewed_at`; trigger accepts queued invites) → member → result `'approved'`. Rejected stays rejected; setting off = current queue behaviour.
+- [x] Join button: on join of a previously pending user → `auth.refreshSession()` (JWT `app_status`) before navigating. Join page hides "needs approval" note when auto-approve is on.
+- [x] `/admin`: "Settings" card with the toggle.
+
+**B. Markdown editor (`components/editor/`)**
+- [x] Deps: `@tiptap/react @tiptap/pm @tiptap/starter-kit @tiptap/markdown @tiptap/extension-list @tiptap/extension-image @tiptap/extension-code-block-lowlight lowlight @tiptap/extension-mention @tiptap/suggestion @tiptap/extensions`.
+- [x] Shared extension set (markdown in/out, line breaks kept for old plain-text descriptions, links open in new tab, images, task list, code block + lowlight, mention node ⇄ `@[Name](uuid)`).
+- [x] `RichEditor` (toolbar, bubble menu, slash menu, @mention picker, paste/drop/toolbar image upload, Esc = cancel, Ctrl+Enter = save) and `MarkdownView` (read-only, task checkbox toggles save back).
+- [x] Card description → RichEditor/MarkdownView; comments (new + edit + display) → same; `uploadAttachments` returns created rows.
+- [x] Prose CSS (`.md` in globals.css, light/dark); replace `Linkified`.
+- [x] Verify: lint + tsc + build; browser check (markdown shortcuts, slash, @mention → `@[Name](uuid)` + notification, read-view checkbox saves, Esc layering, image paste → attachment + inline, lightbox); `share_links.sql` covers auto-approve. Untested: real Google pending user end-to-end join.
+- [ ] Deploy (commit → archive → `up -d --build web`, SQL for 000014 given to user).
+
 ---
 
 ## 11. Open Questions / Risks

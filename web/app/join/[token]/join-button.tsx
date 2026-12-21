@@ -19,6 +19,8 @@ export function JoinButton({ token }: { token: string }) {
     const row = (data as { board_id: string; result: string }[] | null)?.[0];
     if (!row) return setError("Something went wrong");
     if (row.result === "queued") return setQueued(true);
+    // just approved: refresh the JWT so app_status = approved before entering
+    if (row.result === "approved") await getSupabaseBrowser().auth.refreshSession();
     router.replace(`/boards/${row.board_id}`);
   }
 

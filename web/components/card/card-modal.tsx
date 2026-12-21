@@ -29,6 +29,8 @@ import { CompleteToggle } from "./complete-toggle";
 import { ImageLightbox } from "@/components/image-lightbox";
 import { AttachmentsSection } from "./attachments-section";
 import { CommentsSection } from "./comments-section";
+import { RichEditor } from "@/components/editor/rich-editor";
+import { MarkdownView } from "@/components/editor/markdown-view";
 
 type PopKey = "labels" | "members" | "dates" | "checklist" | "cover" | "move" | null;
 
@@ -60,6 +62,7 @@ export function CardModal({ cardId }: { cardId: string }) {
   const card = useBoard((s) => s.cards[cardId]);
   const list = useBoard((s) => s.lists[card.list_id]);
   const members = useBoard((s) => s.members);
+  const me = useBoard((s) => s.me);
   const labels = useCardLabels(cardId);
   const memberIds = useCardMemberIds(cardId);
   const checklists = useChecklists(cardId);
@@ -227,41 +230,31 @@ export function CardModal({ cardId }: { cardId: string }) {
               ) : null}
             </div>
             {descDraft !== null ? (
-              <div>
-                <textarea
-                  autoFocus
-                  rows={6}
-                  value={descDraft}
-                  onChange={(e) => setDescDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      e.stopPropagation();
-                      setDescDraft(null);
-                    }
-                  }}
-                  placeholder="Add a more detailed description…"
-                  className="input"
-                />
-                <div className="mt-1 flex gap-1">
-                  <button
-                    className="btn-primary"
-                    onClick={() => {
-                      const v = descDraft.trim();
-                      if (v !== (card.description ?? "")) void updateCard(card.id, { description: v || null });
-                      setDescDraft(null);
-                    }}
-                  >
-                    Save
-                  </button>
-                  <button className="btn-subtle" onClick={() => setDescDraft(null)}>Cancel</button>
-                </div>
-              </div>
+              <RichEditor
+                value={descDraft}
+                cardId={card.id}
+                me={me}
+                placeholder="Add a more detailed description… (type / for blocks)"
+                minHeight="8rem"
+                onCancel={() => setDescDraft(null)}
+                onSave={(v) => {
+                  if (v !== (card.description ?? "")) void updateCard(card.id, { description: v || null });
+                  setDescDraft(null);
+                }}
+              />
             ) : card.description ? (
               <div
-                className="cursor-pointer whitespace-pre-wrap break-words text-sm"
-                onClick={(e) => (e.target as HTMLElement).tagName !== "A" && setDescDraft(card.description ?? "")}
+                className="cursor-pointer rounded px-1 -mx-1 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                onClick={(e) =>
+                  !(e.target as HTMLElement).closest("a, input, label, img") && setDescDraft(card.description ?? "")
+                }
               >
-                <Linkified text={card.description} />
+                <MarkdownView
+                  value={card.description}
+                  me={me}
+                  onChange={(v) => void updateCard(card.id, { description: v || null })}
+                  onImageClick={(src, alt) => setZoomSrc({ src, alt })}
+                />
               </div>
             ) : (
               <button
@@ -279,7 +272,7 @@ export function CardModal({ cardId }: { cardId: string }) {
             <ChecklistBlock key={c.id} checklist={c} />
           ))}
 
-          <CommentsSection cardId={card.id} />
+          <CommentsSection cardId={card.id} onView={(src, alt) => setZoomSrc({ src, alt })} />
         </div>
 
         {/* Sidebar */}
@@ -338,22 +331,5 @@ export function CardModal({ cardId }: { cardId: string }) {
       </div>
       {zoomSrc ? <ImageLightbox src={zoomSrc.src} alt={zoomSrc.alt} onClose={() => setZoomSrc(null)} /> : null}
     </Modal>
-  );
-}
-
-function Linkified({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/[^\s<]+)/g);
-  return (
-    <>
-      {parts.map((p, i) =>
-        /^https?:\/\//.test(p) ? (
-          <a key={i} href={p} target="_blank" rel="noreferrer noopener" className="text-trello underline">
-            {p}
-          </a>
-        ) : (
-          p
-        ),
-      )}
-    </>
   );
 }

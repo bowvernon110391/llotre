@@ -20,6 +20,8 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
   )?.[0];
 
   if (info?.already_member) redirect(`/boards/${info.board_id}`);
+  const autoApprove =
+    profile.status === "pending" ? ((await supabase.rpc("auto_approve_enabled")).data as boolean | null) === true : false;
 
   return (
     <main
@@ -58,7 +60,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
             <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
               Signed in as <span className="font-medium">{profile.email}</span>
             </p>
-            {profile.status === "pending" ? (
+            {profile.status === "pending" && !autoApprove ? (
               <p className="mt-3 rounded bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
                 Your account still needs admin approval. Join now and you&apos;ll get access to this board as soon as
                 you&apos;re approved.

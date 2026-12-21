@@ -48,3 +48,52 @@ body {
 @utility menu-item {
   @apply block w-full rounded px-3 py-1.5 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700;
 }
+
+/* ---------- Rich text (Tiptap) — `.md` = rendered markdown, editor + read view ---------- */
+.md {
+  @apply text-sm leading-relaxed break-words outline-none;
+}
+.md > * + * { @apply mt-2; }
+.md h1 { @apply mt-4 text-xl font-bold first:mt-0; }
+.md h2 { @apply mt-3 text-lg font-semibold first:mt-0; }
+.md h3 { @apply mt-3 text-base font-semibold first:mt-0; }
+.md a { @apply text-trello underline underline-offset-2 dark:text-sky-400; }
+.md strong { @apply font-semibold; }
+.md ul:not([data-type="taskList"]) { @apply list-disc pl-6; }
+.md ol { @apply list-decimal pl-6; }
+.md li > p { @apply my-0.5; }
+.md blockquote { @apply border-l-4 border-slate-300 pl-3 text-slate-600 dark:border-slate-600 dark:text-slate-400; }
+.md hr { @apply my-4 border-slate-200 dark:border-slate-700; }
+.md img { @apply inline-block max-h-96 max-w-full rounded border border-slate-200 align-bottom dark:border-slate-700; }
+.md:not([contenteditable="true"]) img { cursor: zoom-in; }
+.md img.ProseMirror-selectednode { @apply ring-2 ring-trello; }
+.md code { @apply rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] text-pink-700 dark:bg-slate-800 dark:text-pink-300; }
+.md pre { @apply overflow-x-auto rounded-md bg-slate-900 p-3 font-mono text-xs text-slate-100 dark:bg-black/60; }
+.md pre code { @apply bg-transparent p-0 text-inherit; }
+.md ul[data-type="taskList"] { @apply list-none pl-1; }
+.md ul[data-type="taskList"] li { @apply flex items-start gap-2; }
+.md ul[data-type="taskList"] li > label { @apply mt-0.5 flex shrink-0 select-none; }
+.md ul[data-type="taskList"] li > label input { @apply h-4 w-4 accent-trello; }
+.md ul[data-type="taskList"] li > div { @apply min-w-0 flex-1; }
+.md ul[data-type="taskList"] li[data-checked="true"] > div { @apply text-slate-500 line-through; }
+.md .mention { @apply rounded bg-trello/15 px-1 font-medium text-trello dark:text-sky-300; }
+.md .mention-me { @apply bg-trello text-white dark:text-white; }
+.md-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  @apply pointer-events-none float-left h-0 text-slate-400;
+}
+.suggestion-pop {
+  @apply w-64 rounded-lg border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100;
+}
+
+/* lowlight / highlight.js tokens (works on the dark code background in both themes) */
+.md pre .hljs-comment, .md pre .hljs-quote { color: #8b949e; font-style: italic; }
+.md pre .hljs-keyword, .md pre .hljs-selector-tag, .md pre .hljs-literal, .md pre .hljs-doctag { color: #ff7b72; }
+.md pre .hljs-string, .md pre .hljs-regexp, .md pre .hljs-addition, .md pre .hljs-meta .hljs-string { color: #a5d6ff; }
+.md pre .hljs-number, .md pre .hljs-symbol, .md pre .hljs-bullet, .md pre .hljs-variable, .md pre .hljs-template-variable { color: #79c0ff; }
+.md pre .hljs-title, .md pre .hljs-section, .md pre .hljs-function .hljs-title { color: #d2a8ff; }
+.md pre .hljs-attr, .md pre .hljs-attribute, .md pre .hljs-name, .md pre .hljs-tag, .md pre .hljs-type, .md pre .hljs-built_in, .md pre .hljs-class .hljs-title { color: #7ee787; }
+.md pre .hljs-meta, .md pre .hljs-params { color: #ffa657; }
+.md pre .hljs-deletion { color: #ffa198; }
+.md pre .hljs-emphasis { font-style: italic; }
+.md pre .hljs-strong { font-weight: 600; }

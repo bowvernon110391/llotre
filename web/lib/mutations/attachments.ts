@@ -7,7 +7,9 @@ import { updateCard } from "./board";
 
 export const MAX_UPLOAD_MB = 10;
 
-export async function uploadAttachments(cardId: string, files: FileList | File[]) {
+/** Uploads files to the card; returns the attachments that were created. */
+export async function uploadAttachments(cardId: string, files: FileList | File[]): Promise<Attachment[]> {
+  const done: Attachment[] = [];
   for (const file of Array.from(files)) {
     if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
       toast(`${file.name} is larger than ${MAX_UPLOAD_MB} MB`, "error");
@@ -27,7 +29,9 @@ export async function uploadAttachments(cardId: string, files: FileList | File[]
       continue;
     }
     boardState().applyPatch({ table: "attachments", operation: "INSERT", record: body });
+    done.push(body);
   }
+  return done;
 }
 
 export async function deleteAttachment(id: string) {
