@@ -71,7 +71,7 @@ function CardBody({ card, interactive = true }: { card: Card; interactive?: bool
           {due ? (
             <span className={`flex items-center gap-1 rounded px-1.5 py-0.5 ${dueClass}`}>
               <ClockIcon className="h-3.5 w-3.5" />
-              {format(due, "d MMM")}
+              {format(due, "d MMM yyyy")}
             </span>
           ) : null}
           {card.description ? <TextIcon className="h-3.5 w-3.5" /> : null}
