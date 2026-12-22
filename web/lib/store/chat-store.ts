@@ -258,9 +258,12 @@ async function refetch(boardId: string, from?: number): Promise<boolean> {
     patchRoom(boardId, () => ({ error: chatError(error) }));
     return false;
   }
+  const held = new Set(cur?.messages.map((m) => m.id));
+  const returned = new Set(data.messages.map((m) => m.id));
   patchRoom(boardId, (r) => {
-    const last = data.messages.at(-1)?.seq ?? 0;
-    const messages = merge(data.messages, r.messages.filter((m) => m.seq > last || data.messages.some((x) => x.id === m.id)));
+    // messages held before the request but missing from the answer were deleted (chat cleared /
+    // expired); ones that arrived live during the request are kept
+    const messages = merge(data.messages, r.messages.filter((m) => returned.has(m.id) || !held.has(m.id)));
     const ids = new Set(messages.map((m) => m.id));
     return { messages, hasMore: data.has_more, loaded: true, error: null, pending: r.pending.filter((p) => !ids.has(p.id)) };
   });

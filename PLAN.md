@@ -491,7 +491,16 @@ Decisions (user): no animated presets; users **upload** a background: JPG, PNG, 
 
 Risks: a 10 MB background is downloaded by every member on first open (mobile data, VPS bandwidth). A valid Lottie can still be heavy enough to slow the board for everyone; the per-user switch is the escape hatch, so it must stay usable on a slow board.
 
-### Phase 7 — Board chat — PLANNED 2026-12-22 (not started)
+### Phase 7 — Board chat — BUILT 2026-12-22 on `feature/board-chat` (not deployed, not merged)
+**As built: A–F are done and tested locally.** Differences from the plan below:
+- Clients have no direct access to the message tables; all reads and writes go through `chat_*` database functions.
+- Retention runs hourly (at most 5,000 messages per board per run). File cleanup runs inside the web container (`web/instrumentation.ts`: 1 minute after start, then hourly), so **no VPS cron or secret route is needed**.
+- Emoji picker = `emoji-mart` with bundled data.
+- The retention notice also appears for boards set to "never" (it says messages are kept).
+- While a header popover (bell, filter…) is open, the chat panel hides so it can't cover it.
+- Tests: `supabase/tests/board_chat.sql`, `web/scripts/chat-probe.mjs` (needs the dev server).
+- Still manual: a real phone (keyboard, button placement), two real accounts, a real network drop.
+
 Decisions (user): floating button bottom right on every signed-in page; **one room per board** (no global room, no DMs). Admin can read every room, read-only, and users are not notified of it. V1 includes @mentions, card chips, edit, image/file uploads, emoji reactions, replies and typing indicator. Chat badge for all messages, bell only for @mentions. On phones the button floats, hidden while dragging or in a card. Authors delete their own messages; the board owner can delete any.
 
 Formatting (user): checklist-style inline markdown + line breaks, code blocks, quotes and simple lists, plus images. Composer is a plain text box: no toolbar, no shortcuts, no live formatting. Desktop: Enter sends, Shift+Enter adds a line; phone: Enter adds a line, the button sends. Reactions use a full emoji picker.
@@ -529,7 +538,7 @@ Not in V1: DMs, global room, web push, sounds, read receipts, message search, th
 
 **D. Files**
 - [ ] `POST /api/chat/files` and `GET /api/chat/files/[id]`: same limits, mime rules and headers as card attachments. Unsent uploads are visible only to the uploader.
-- [ ] Scheduled file sweep. Today `sweepDeletedFiles()` only runs on an upload or delete, so files removed by retention would stay on disk until then. Add a secret-protected route called daily by the VPS cron.
+- [ ] Scheduled file sweep. Today `sweepDeletedFiles()` only runs on an upload or delete, so files removed by retention would stay on disk until then. Done in the web container instead (see "As built").
 
 **E. UI (`components/chat/`)**
 - [ ] One dock mounted once for the whole app (not per page), so the panel and draft survive navigation. Hidden on login, pending and join. The board page tells it which board is open, and whether a drag or card is active.
@@ -554,7 +563,7 @@ Not in V1: DMs, global room, web push, sounds, read receipts, message search, th
 4. Mentions, card chips, replies, reactions, typing
 5. Files and images
 6. Clear chat, retention, notice, scheduled file sweep
-7. Verify, then deploy: migration before web, then the sweep cron on the VPS
+7. Verify, then deploy: migration before web
 
 **G. Verify**
 - [ ] SQL test (rolled back): non-member sees nothing, admin can't write, no posting as someone else, owner/author delete rules, reply across boards rejected, rate limit, unread counts, only the owner can clear or change retention, expired messages and their files are queued for removal while newer ones stay.
