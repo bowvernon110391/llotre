@@ -1,12 +1,41 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { Suspense, lazy, useLayoutEffect, useRef, useState } from "react";
 import { useMentionPicker, type Person } from "@/components/mention-picker";
 
 export const touchKeyboard = () => window.matchMedia("(pointer: coarse)").matches;
 
+export type ChatInputProps = {
+  value: string;
+  /** People picked with @ in the plain box (it shows "@Name", see toMarkup). */
+  picked: { name: string; userId: string }[];
+  people: Person[];
+  placeholder: string;
+  autoFocus?: boolean;
+  onChange: (text: string) => void;
+  onPick: (person: { name: string; userId: string }) => void;
+  onSubmit: () => void;
+  onCancel: () => void;
+  onFiles?: (files: File[]) => void;
+};
+
+// The editor is heavy: fetched when a chat is first opened. If that fails, the plain box stays.
+const RichInput = lazy(() => import("./chat-rich-input").catch(() => ({ default: PlainInput })));
+
+/** Message box: formats while typing on desktop; plain box on touch screens and until the editor has loaded. */
+export function ChatInput(props: ChatInputProps) {
+  const [touch] = useState(touchKeyboard);
+  const focusedRef = useRef(!!props.autoFocus); // carried over when the editor replaces the plain box
+  if (touch) return <PlainInput {...props} />;
+  return (
+    <Suspense fallback={<PlainInput {...props} focusedRef={focusedRef} />}>
+      <RichInput {...props} focusedRef={focusedRef} />
+    </Suspense>
+  );
+}
+
 /** Growing plain textarea with @mentions. Enter sends (Shift+Enter = new line); on touch Enter is a new line. */
-export function ChatInput({
+function PlainInput({
   value,
   people,
   placeholder,
@@ -16,17 +45,8 @@ export function ChatInput({
   onSubmit,
   onCancel,
   onFiles,
-}: {
-  value: string;
-  people: Person[];
-  placeholder: string;
-  autoFocus?: boolean;
-  onChange: (text: string) => void;
-  onPick: (person: { name: string; userId: string }) => void;
-  onSubmit: () => void;
-  onCancel: () => void;
-  onFiles?: (files: File[]) => void;
-}) {
+  focusedRef,
+}: ChatInputProps & { focusedRef?: React.RefObject<boolean> }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const mention = useMentionPicker({
     people,
@@ -71,7 +91,13 @@ export function ChatInput({
           mention.track(e.target);
         }}
         onSelect={(e) => mention.track(e.currentTarget)}
-        onBlur={mention.close}
+        onFocus={() => {
+          if (focusedRef) focusedRef.current = true;
+        }}
+        onBlur={() => {
+          if (focusedRef) focusedRef.current = false;
+          mention.close();
+        }}
         onPaste={(e) => {
           const files = [...e.clipboardData.files];
           if (!files.length || !onFiles) return;

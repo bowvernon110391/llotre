@@ -98,6 +98,8 @@ body:has(.header-popover) .chat-panel { visibility: hidden; }
 .md-inline code { @apply rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] text-pink-700 dark:bg-slate-800 dark:text-pink-300; }
 .md-inline .mention { @apply rounded bg-trello/15 px-1 font-medium text-trello dark:text-sky-300; }
 .md-inline .mention-me { @apply bg-trello text-white dark:text-white; }
+.md-inline pre code { @apply bg-transparent p-0 text-inherit dark:bg-transparent dark:text-inherit; }
+.chat-editor > * + * { @apply mt-1; }
 .md-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   @apply pointer-events-none float-left h-0 text-slate-400;

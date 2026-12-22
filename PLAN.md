@@ -496,6 +496,7 @@ Risks: a 10 MB background is downloaded by every member on first open (mobile da
 - Clients have no direct access to the message tables; all reads and writes go through `chat_*` database functions.
 - Retention runs hourly (at most 5,000 messages per board per run). File cleanup runs inside the web container (`web/instrumentation.ts`: 1 minute after start, then hourly), so **no VPS cron or secret route is needed**.
 - Emoji picker = `emoji-mart` with bundled data.
+- **Live formatting while typing** (user, after trying it; replaces "plain text box" below): Tiptap box on desktop (`components/chat/chat-rich-input.tsx`, loaded when a chat is first opened), plain box on touch screens and while loading. No toolbar or slash menu. `lib/chat-doc.ts` converts between markdown and the editor using the same parser that draws sent messages; stored messages are still markdown.
 - The retention notice also appears for boards set to "never" (it says messages are kept).
 - While a header popover (bell, filter…) is open, the chat panel hides so it can't cover it.
 - Tests: `supabase/tests/board_chat.sql`, `web/scripts/chat-probe.mjs` (needs the dev server).

@@ -147,6 +147,7 @@ export const MessageRow = memo(function MessageRow({
             <ChatInput
               autoFocus
               value={edit.text}
+              picked={edit.picked}
               people={people}
               placeholder="Edit message"
               onChange={(text) => setEdit((e) => e && { ...e, text })}

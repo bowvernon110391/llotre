@@ -5,7 +5,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { format, isToday, isYesterday } from "date-fns";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { subscribeTopic } from "@/lib/realtime-hub";
-import { toMarkup } from "@/lib/mentions";
+import { plainBody, toMarkup } from "@/lib/mentions";
 import {
   EMPTY_DRAFT,
   addFiles,
@@ -339,7 +339,8 @@ function Composer({
 
   const uploading = draft.files.some((f) => !f.file && !f.error);
   const files = draft.files.flatMap((f) => (f.file ? [f.file] : []));
-  const canSend = !uploading && (!!draft.text.trim() || files.length > 0);
+  const over = plainBody(draft.text.trim()).length - 4000; // same limit as the database
+  const canSend = !uploading && over <= 0 && (!!draft.text.trim() || files.length > 0);
 
   function send() {
     if (!canSend) return;
@@ -395,6 +396,11 @@ function Composer({
           ))}
         </ul>
       ) : null}
+      {over > 0 ? (
+        <p role="alert" className="mb-1 text-xs text-red-600 dark:text-red-400">
+          Too long by {over.toLocaleString("en")} characters (max 4,000).
+        </p>
+      ) : null}
       <div className="flex items-end gap-1">
         <input
           ref={picker}
@@ -412,6 +418,7 @@ function Composer({
         <ChatInput
           autoFocus
           value={draft.text}
+          picked={draft.picked}
           people={people}
           placeholder="Write a message"
           onChange={(text) => {
