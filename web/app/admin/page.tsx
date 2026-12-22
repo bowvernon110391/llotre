@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { backgroundCss } from "@/lib/backgrounds";
+import { backgroundTileCss, type BackgroundUpload } from "@/lib/backgrounds";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { AppHeader } from "@/components/app-header";
 import { Avatar } from "@/components/avatar";
@@ -24,13 +24,14 @@ export default async function AdminPage() {
   const { data: boardRows } = await supabase
     .from("boards")
     .select(
-      "id, title, background, owner_id, archived_at, created_at, owner:profiles!owner_id(full_name, email), board_members(user_id), cards(count)",
+      "id, title, background, background_upload, owner_id, archived_at, created_at, owner:profiles!owner_id(full_name, email), board_members(user_id), cards(count)",
     )
     .order("created_at", { ascending: false });
   type AdminBoard = {
     id: string;
     title: string;
     background: string;
+    background_upload: BackgroundUpload | null;
     archived_at: string | null;
     owner: { full_name: string | null; email: string } | null;
     board_members: { user_id: string }[];
@@ -84,7 +85,7 @@ export default async function AdminPage() {
                   href={`/boards/${b.id}`}
                   className="flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                 >
-                  <span className="h-9 w-12 shrink-0 rounded" style={{ background: backgroundCss(b.background) }} />
+                  <span className="h-9 w-12 shrink-0 rounded" style={{ background: backgroundTileCss(b.background, b.background_upload) }} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">
                       {b.title}

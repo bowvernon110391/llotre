@@ -22,3 +22,18 @@ export const BACKGROUND_KEYS = Object.keys(BACKGROUNDS);
 export function backgroundCss(key: string | null | undefined) {
   return (BACKGROUNDS[key ?? ""] ?? BACKGROUNDS.blue).css;
 }
+
+/** Uploaded background summary (boards.background_upload, written by DB triggers). */
+export type BackgroundUpload = { id: string; kind: "image" | "lottie"; animated: boolean };
+
+export const MAX_BACKGROUND_BYTES = 10 * 1024 * 1024;
+
+export const uploadUrl = (id: string) => `/api/backgrounds/${id}`;
+export const uploadStillUrl = (id: string) => `/api/backgrounds/${id}?still=1`;
+
+/** Small, never-animated preview for grids. Lottie has no still, so it shows the colour. */
+export function backgroundTileCss(key: string | null | undefined, upload: BackgroundUpload | null | undefined) {
+  const css = backgroundCss(key);
+  if (upload?.kind !== "image") return css;
+  return `linear-gradient(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.25)), url("${uploadStillUrl(upload.id)}") center / cover no-repeat, ${css}`;
+}

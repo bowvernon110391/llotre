@@ -11,7 +11,7 @@ import { toast } from "@/lib/toast";
 import { InlineEdit } from "@/components/inline-edit";
 import { Avatar } from "@/components/avatar";
 import { SettingsIcon, ShareIcon, StarIcon } from "@/components/icons";
-import { ActivityButton, ArchiveButton, FilterButton } from "./board-tools";
+import { ActivityButton, ArchiveButton, FilterButton, MotionButton } from "./board-tools";
 import { ShareLinkPanel } from "./share-link-panel";
 import { useToggleStar } from "./use-toggle-star";
 import { Popover } from "@/components/popover";
@@ -61,6 +61,7 @@ export function BoardBar() {
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
           <FilterButton />
           <div className="hidden items-center gap-0.5 md:flex">
+            <MotionButton />
             <ActivityButton />
             <ArchiveButton />
           </div>
@@ -98,6 +99,7 @@ export function BoardBar() {
       </div>
       {/* below md these live in the drawer (BoardMenu) */}
       <div className="-ml-1.5 hidden shrink-0 items-center gap-0.5 md:flex">
+        <MotionButton />
         <ActivityButton />
         <ArchiveButton />
         <div className="mx-2 flex -space-x-1.5">

@@ -10,6 +10,7 @@ import { friendlyError } from "@/lib/errors";
 import type { Board, BoardMember } from "@/lib/types";
 import { Avatar } from "@/components/avatar";
 import { ShareLinkPanel } from "@/components/board/share-link-panel";
+import { BackgroundUploadPanel } from "./background-upload";
 
 export type Invite = { id: string; email: string; accepted_at: string | null; created_at: string };
 
@@ -27,12 +28,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function BoardSettings({
   board,
   me,
+  animate,
   isOwner,
   members,
   invites,
 }: {
   board: Board;
   me: string;
+  /** My account setting: play animated backgrounds. */
+  animate: boolean;
   isOwner: boolean;
   members: BoardMember[];
   invites: Invite[];
@@ -59,7 +63,8 @@ export function BoardSettings({
           router.replace("/boards");
           return;
         }
-        if (!["board_invites", "board_members", "profiles"].includes(m.table)) return;
+        // boards: background uploaded/removed by someone else
+        if (!["boards", "board_invites", "board_members", "profiles"].includes(m.table)) return;
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => router.refresh(), 300);
       },
@@ -128,6 +133,10 @@ export function BoardSettings({
           </div>
           <button type="submit" disabled={busy} className="btn-primary">Save</button>
         </form>
+      </Section>
+
+      <Section title="Background image or animation">
+        <BackgroundUploadPanel board={board} animate={animate} />
       </Section>
 
       <Section title={`Members (${members.length})`}>

@@ -26,6 +26,15 @@ export function XIcon({ className = "" }: P) {
   );
 }
 
+/** Play / pause, for the background animation switch. */
+export function MotionIcon({ playing, className = "" }: P & { playing: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`${base} ${className}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d={playing ? "M8 5v14M16 5v14" : "M7 4.5v15l12-7.5z"} />
+    </svg>
+  );
+}
+
 export function PlusIcon({ className = "" }: P) {
   return (
     <svg viewBox="0 0 24 24" className={`${base} ${className}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">

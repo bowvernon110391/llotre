@@ -36,6 +36,7 @@ export default async function BoardSettingsPage({ params }: PageProps<"/boards/[
         <BoardSettings
           board={board}
           me={profile.id}
+          animate={profile.animate_backgrounds}
           isOwner={board.owner_id === profile.id}
           members={(members.data ?? []) as BoardMember[]}
           invites={(invites.data ?? []) as Invite[]}

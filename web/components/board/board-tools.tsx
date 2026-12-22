@@ -11,9 +11,21 @@ import { openCard } from "@/lib/card-url";
 import type { Activity } from "@/lib/types";
 import { headerPopover, Popover } from "@/components/popover";
 import { Avatar } from "@/components/avatar";
-import { ActivityIcon, ArchiveIcon, FilterIcon, XIcon } from "@/components/icons";
+import { ActivityIcon, ArchiveIcon, FilterIcon, MotionIcon, XIcon } from "@/components/icons";
+import { useMotionSwitch } from "./use-motion";
 
 const barBtn = "flex items-center gap-1.5 rounded px-2 py-1.5 text-sm font-medium hover:bg-white/20";
+
+/** Only on boards with an animated background. */
+export function MotionButton() {
+  const { available, on, reduced, label, toggle } = useMotionSwitch();
+  if (!available) return null;
+  return (
+    <button aria-label={label} title={label} disabled={reduced} onClick={toggle} className={`${barBtn} disabled:opacity-50`}>
+      <MotionIcon playing={on} />
+    </button>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Filter

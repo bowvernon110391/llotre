@@ -49,6 +49,12 @@ export type BoardState = Maps & {
   /** I starred this board. */
   starred: boolean;
   setStarred: (on: boolean) => void;
+  /** My account setting: play animated backgrounds. */
+  animate: boolean;
+  setAnimate: (on: boolean) => void;
+  /** A card or list is being dragged (animated background pauses). */
+  dragging: boolean;
+  setDragging: (on: boolean) => void;
   /** Admin viewing a board they are not a member of: no writes, no presence. */
   readOnly: boolean;
   deleted: boolean;
@@ -124,12 +130,16 @@ function mapsFrom(s: BoardSnapshot): Maps {
   };
 }
 
-function createBoardStore(s: BoardSnapshot, me: string, starred: boolean) {
+function createBoardStore(s: BoardSnapshot, me: string, starred: boolean, animate: boolean) {
   return createStore<BoardState>()((set) => ({
     board: s.board,
     me,
     starred,
     setStarred: (on) => set({ starred: on }),
+    animate,
+    setAnimate: (on) => set({ animate: on }),
+    dragging: false,
+    setDragging: (on) => set({ dragging: on }),
     readOnly: !s.members.some((m) => m.user_id === me),
     deleted: false,
     removed: false,
@@ -191,14 +201,16 @@ export function BoardStoreProvider({
   snapshot,
   me,
   starred,
+  animate,
   children,
 }: {
   snapshot: BoardSnapshot;
   me: string;
   starred: boolean;
+  animate: boolean;
   children: React.ReactNode;
 }) {
-  const [store] = useState(() => createBoardStore(snapshot, me, starred));
+  const [store] = useState(() => createBoardStore(snapshot, me, starred, animate));
   useEffect(() => {
     active = store;
     return () => {

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useShallow } from "zustand/react/shallow";
 import { memberName, useBoard, useMembers } from "@/lib/store/board-store";
 import { Avatar } from "@/components/avatar";
-import { ActivityIcon, ArchiveIcon, SettingsIcon, ShareIcon, StarIcon } from "@/components/icons";
+import { ActivityIcon, ArchiveIcon, MotionIcon, SettingsIcon, ShareIcon, StarIcon } from "@/components/icons";
 import { menuHeading, menuRow, useMobileMenu } from "@/components/mobile-menu";
 import { ActivityFeed, ArchivePanel, useBoardActivities } from "./board-tools";
 import { ShareLinkPanel } from "./share-link-panel";
+import { useMotionSwitch } from "./use-motion";
 import { useToggleStar } from "./use-toggle-star";
 
 /** Board section of the mobile drawer (desktop shows the same tools in BoardBar). */
@@ -19,6 +20,7 @@ export function BoardMenu() {
   const online = useBoard(useShallow((s) => s.presence.map((p) => p.user_id)));
   const members = useMembers();
   const [starred, toggleStar] = useToggleStar();
+  const motion = useMotionSwitch();
 
   if (view?.id === "activity") return <ActivityView onOpenCard={close} />;
   if (view?.id === "archive") return <ArchivePanel onOpenCard={close} />;
@@ -55,6 +57,12 @@ export function BoardMenu() {
         <ArchiveIcon />
         Archived items
       </button>
+      {motion.available ? (
+        <button className={`${menuRow} disabled:opacity-50`} disabled={motion.reduced} onClick={motion.toggle}>
+          <MotionIcon playing={motion.on} />
+          {motion.reduced ? "Animation off (device setting)" : motion.label}
+        </button>
+      ) : null}
       {readOnly ? null : (
         <Link href={`/boards/${board.id}/settings`} onClick={close} className={menuRow}>
           <SettingsIcon />

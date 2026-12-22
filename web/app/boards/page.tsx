@@ -10,7 +10,7 @@ export default async function BoardsPage() {
     supabase
       .from("boards")
       // only boards I'm a member of (admins can read every board via RLS; those live on /admin)
-      .select("id, title, background, owner_id, created_at, board_members!inner(user_id)")
+      .select("id, title, background, background_upload, owner_id, created_at, board_members!inner(user_id)")
       .eq("board_members.user_id", profile.id)
       .is("archived_at", null)
       .order("created_at"),
@@ -22,6 +22,7 @@ export default async function BoardsPage() {
     id: b.id,
     title: b.title,
     background: b.background,
+    upload: b.background_upload,
     owned: b.owner_id === profile.id,
     starred: starred.has(b.id),
   }));

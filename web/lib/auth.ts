@@ -9,6 +9,7 @@ export type Profile = {
   avatar_url: string | null;
   role: "admin" | "member";
   status: "pending" | "approved" | "rejected";
+  animate_backgrounds: boolean;
 };
 
 /** Current user's profile from the DB (source of truth; JWT claims may be stale). */
@@ -19,7 +20,7 @@ export async function getProfile(): Promise<Profile | null> {
   if (!uid) return null;
   const { data } = await supabase
     .from("profiles")
-    .select("id, email, full_name, avatar_url, role, status")
+    .select("id, email, full_name, avatar_url, role, status, animate_backgrounds")
     .eq("id", uid)
     .maybeSingle();
   return (data as Profile | null) ?? null;

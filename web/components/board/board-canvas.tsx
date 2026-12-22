@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -49,6 +49,14 @@ export function BoardCanvas() {
   const original = useRef<Card | List | null>(null);
   const dragKey = useRef<string | null>(null);
   const readOnly = useBoard((s) => s.readOnly);
+
+  // animated backgrounds pause during a drag
+  const setDragging = useBoard((s) => s.setDragging);
+  const dragging = active !== null;
+  useEffect(() => {
+    setDragging(dragging);
+    return () => setDragging(false);
+  }, [dragging, setDragging]);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),

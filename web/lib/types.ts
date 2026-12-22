@@ -1,7 +1,13 @@
+import type { BackgroundUpload } from "@/lib/backgrounds";
+
 export type Board = {
   id: string;
   title: string;
   background: string;
+  /** Uploaded image/Lottie shown over `background` (read-only: set by DB triggers). */
+  background_upload: BackgroundUpload | null;
+  /** Dark overlay on the upload, 0-80 %. */
+  background_dim: number;
   owner_id: string;
   archived_at: string | null;
   created_at: string;

@@ -24,7 +24,7 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
   if (!snapshot) notFound();
 
   return (
-    <BoardStoreProvider key={id} snapshot={snapshot} me={profile.id} starred={!!star.data}>
+    <BoardStoreProvider key={id} snapshot={snapshot} me={profile.id} starred={!!star.data} animate={profile.animate_backgrounds}>
       <BoardShell>
         <AppHeader profile={profile} translucent menu={<BoardMenu />}>
           <BoardBar />

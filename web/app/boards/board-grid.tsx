@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { subscribeTopic } from "@/lib/realtime-hub";
-import { backgroundCss } from "@/lib/backgrounds";
+import { backgroundTileCss, type BackgroundUpload } from "@/lib/backgrounds";
 import { toast } from "@/lib/toast";
 import { friendlyError } from "@/lib/errors";
 import { StarIcon } from "@/components/icons";
@@ -15,6 +15,7 @@ export type BoardTile = {
   id: string;
   title: string;
   background: string;
+  upload: BackgroundUpload | null;
   owned: boolean;
   starred: boolean;
 };
@@ -76,7 +77,7 @@ export function BoardGrid({ boards, userId }: { boards: BoardTile[]; userId: str
             <li key={b.id} className="group relative">
               <Link
                 href={`/boards/${b.id}`}
-                style={{ background: backgroundCss(b.background) }}
+                style={{ background: backgroundTileCss(b.background, b.upload) }}
                 className="block h-24 rounded-md p-3 font-semibold text-white shadow-sm transition hover:brightness-90"
               >
                 <span className="line-clamp-2 drop-shadow">{b.title}</span>
