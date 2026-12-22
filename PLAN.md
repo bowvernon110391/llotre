@@ -491,6 +491,79 @@ Decisions (user): no animated presets; users **upload** a background: JPG, PNG, 
 
 Risks: a 10 MB background is downloaded by every member on first open (mobile data, VPS bandwidth). A valid Lottie can still be heavy enough to slow the board for everyone; the per-user switch is the escape hatch, so it must stay usable on a slow board.
 
+### Phase 7 — Board chat — PLANNED 2026-12-22 (not started)
+Decisions (user): floating button bottom right on every signed-in page; **one room per board** (no global room, no DMs). Admin can read every room, read-only, and users are not notified of it. V1 includes @mentions, card chips, edit, image/file uploads, emoji reactions, replies and typing indicator. Chat badge for all messages, bell only for @mentions. On phones the button floats, hidden while dragging or in a card. Authors delete their own messages; the board owner can delete any.
+
+Formatting (user): checklist-style inline markdown + line breaks, code blocks, quotes and simple lists, plus images. Composer is a plain text box: no toolbar, no shortcuts, no live formatting. Desktop: Enter sends, Shift+Enter adds a line; phone: Enter adds a line, the button sends. Reactions use a full emoji picker.
+
+History (user): the board owner can clear the chat at any time and set automatic deletion (30 days / 3 months / 1 year / never; **default 1 year**). Only uploaded images show inline, not images from external links. People see a notice about it when they first open the room.
+
+Proposed defaults: new members see all history that still exists; max 4,000 characters per message; up to 5 files per message, 10 MB each, same allowed types as card attachments; images are uploaded files shown inline, while `![](https://…)` becomes a normal link (loading outside images would expose readers' IP addresses to that site); about 10 messages per 10 s per user; archived boards are hidden from the room list.
+
+Not in V1: DMs, global room, web push, sounds, read receipts, message search, threads, mute per room.
+
+**A. Latency check first (go / no-go)**
+- [x] **GO (2026-12-22).** Production, database → laptop on the office network: median 6 ms, slowest 18 ms, 64/64 delivered (steady, burst of 20, after 20 s idle). The 2–6 s batches seen locally did not appear. Script: `web/scripts/realtime-latency-probe.mjs` (throwaway public topic, no app tables). Not covered: the browser's own save request, private-channel authorization, phone networks, many users at once.
+
+**B. Database (migration `000019`)**
+- [ ] `chat_messages`: client-generated uuid (a retry can't post twice), `seq` identity for ordering/paging, board_id, author_id, body, reply_to (same board only), created_at, edited_at, deleted_at. Index (board_id, seq).
+- [ ] `chat_reactions` (message, user, emoji), `chat_reads` (board, user, last_read_seq; only moves forward), `chat_attachments` (message_id empty until sent; file metadata as in `attachments`).
+- [ ] RLS: members read, admin reads (`is_admin()`), only members write. Explicit grants on every table (self-hosted Supabase needs them).
+- [ ] RPCs: `chat_send` (membership, length, rate limit, links the sender's own uploads), `chat_edit` (author), `chat_delete` (author or board owner), `chat_rooms` (my rooms, last message, unread count, mention flag).
+- [ ] Delete is soft: body, reactions and files are removed, a "Message deleted" placeholder stays so replies still make sense.
+- [ ] Joining a board sets the read marker to the latest message, so old history is not counted as unread.
+- [ ] Mentions reuse `mention_ids()` / `plain_body()` → `chat_mentioned` notification; an edit notifies only newly added people.
+- [ ] Files use the existing `deleted_files` queue; a `pg_cron` job removes uploads never sent after 24 h.
+- [ ] Retention: `boards.chat_retention_days` (30, 90, 365 or null = never; default 365), changed only through an owner-only RPC (members can update other board columns). A daily `pg_cron` job hard-deletes expired messages in batches, with their files and reactions.
+- [ ] `chat_clear` (owner only): hard-deletes messages, files, reactions and the room's `chat_mentioned` notifications (they contain excerpts). Retention removes the matching notifications too. Replies to a removed message keep their text and lose the quote.
+- [ ] Clearing, changing retention: written to the board activity log.
+- [ ] Bulk deletes send one "cleared / removed up to seq N" signal, not one broadcast per message.
+- [ ] `chat_reads` also stores which retention setting the user has been shown.
+
+**C. Realtime**
+- [ ] `chat:{board_id}`: full message/reaction changes, joined only while the room is open. Extend `can_access_topic` (members) and `admin_can_read_topic` (admin receive-only).
+- [ ] `user:{id}`: small signal per member for badges and the room list.
+- [ ] Typing = presence on the chat channel, since clients may only send presence. Enable presence for `chat:*` in `realtime-hub.ts`; expires after a few seconds.
+- [ ] Reconnect: refetch messages after the last known `seq`, with overlap, plus the visible page to pick up edits/deletes.
+- [ ] Removed members: close the room at once on the `board_members` delete signal. Server-side, an already-open channel is only re-authorized later, the same limitation board channels have.
+
+**D. Files**
+- [ ] `POST /api/chat/files` and `GET /api/chat/files/[id]`: same limits, mime rules and headers as card attachments. Unsent uploads are visible only to the uploader.
+- [ ] Scheduled file sweep. Today `sweepDeletedFiles()` only runs on an upload or delete, so files removed by retention would stay on disk until then. Add a secret-protected route called daily by the VPS cron.
+
+**E. UI (`components/chat/`)**
+- [ ] One dock mounted once for the whole app (not per page), so the panel and draft survive navigation. Hidden on login, pending and join. The board page tells it which board is open, and whether a drag or card is active.
+- [ ] Button with unread badge → on a board opens that room, elsewhere the room list. Back button to all rooms. Desktop: panel about 360×520. Phone: full-screen sheet that behaves with the on-screen keyboard.
+- [ ] Layering: below header popovers and modals; must not cover the toaster or "Add a card".
+- [ ] Messages: grouped by author and day, older pages load on scroll up, no jump while reading history ("New messages" button), unread divider.
+- [ ] Sending: shown at once, failed messages offer retry; Enter sends, Shift+Enter adds a line. Marked read only when the room is open, the tab is visible and the list is at the bottom.
+- [ ] @mention picker: extract from `ChecklistInput` (it depends on the board store, which the dock can't use).
+- [ ] Card chips: a pasted Llotre card link shows the card title; no access → plain link.
+- [ ] Formatting: small block parser (code blocks, quotes, lists, line breaks) on top of `lib/inline-md.ts`, rendered as React elements, never HTML. Checklist items keep their current behaviour.
+- [ ] Edit, delete, reply (quote jumps to the original), reactions, paste/drop images with preview, existing lightbox.
+- [ ] Emoji picker: library loaded only when opened, emoji data served from our own domain. The database accepts any short emoji value, with a cap on different reactions per message.
+- [ ] Board settings → Chat (owner only): automatic deletion and "Clear chat". Clearing asks for confirmation; shortening the period first shows how many messages it will delete.
+- [ ] Notice on first open ("Messages here are deleted after 30 days"), shown again when the setting changes. The current period stays visible in the room header.
+- [ ] Bell entry for `chat_mentioned` opens the room at that message.
+- [ ] Admin on a non-member board: room opens read-only from the board page, no composer, no presence sent, no badge. The UI must not claim that only members can read the chat.
+
+**F. Build order** (branch `feature/board-chat`)
+1. Latency check
+2. Database + SQL tests
+3. Text chat: dock, rooms, unread, history, edit/delete, admin read-only
+4. Mentions, card chips, replies, reactions, typing
+5. Files and images
+6. Clear chat, retention, notice, scheduled file sweep
+7. Verify, then deploy: migration before web, then the sweep cron on the VPS
+
+**G. Verify**
+- [ ] SQL test (rolled back): non-member sees nothing, admin can't write, no posting as someone else, owner/author delete rules, reply across boards rejected, rate limit, unread counts, only the owner can clear or change retention, expired messages and their files are queued for removal while newer ones stay.
+- [ ] Two-user probe script: send/edit/delete/reaction/typing both ways, reconnect catch-up, removed member.
+- [ ] Lint, tsc, build; existing SQL tests still pass.
+- [ ] Manual (user): phone keyboard and button placement, two real accounts.
+
+Risks: decisions get buried in chat instead of on cards (card chips help); files add to VPS disk and backup size (retention limits this only on boards that use it); cleared messages still exist in older backups; the floating button may still annoy phone users.
+
 ---
 
 ## 11. Open Questions / Risks
