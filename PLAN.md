@@ -301,7 +301,7 @@ notifications (
 - Lists: 272px wide columns, sticky header with menu (rename, sort, archive, delete), "Add a card" composer at bottom, horizontal scrolling board.
 - Cards: title, label chips (top), cover image/color, badges row (due date w/ red when overdue, description icon, checklist progress `2/5`, comments count, attachments count).
 - Card modal: title, "in list X", labels picker, due date picker, description (markdown-lite), checklists with progress bar, attachments (upload + inline image preview), comments with avatar + relative time, activity/history tab.
-- Board backgrounds: presets (colors + gradients; optional static images packaged in repo — no external hotlinks).
+- Board backgrounds: presets (colors + gradients); user uploads planned in Phase 6. No external hotlinks.
 - **Dark mode**: Tailwind `dark:` class strategy, toggle in menu, persisted in localStorage (`next-themes`), respects system default.
 - **Mobile responsive**: board columns scroll horizontally with snap, card modal becomes full-screen sheet, sidebar/drawer for board nav, touch drag via dnd-kit touch sensor (long-press to drag).
 - **Notifications bell**: unread badge, dropdown list, marks read, links to card/board.
@@ -452,6 +452,40 @@ Decisions (user): Tiptap v3 WYSIWYG; description = click-to-edit with Save/Cance
 - [x] Verify: lint + tsc + build; browser check (markdown shortcuts, slash, @mention → `@[Name](uuid)` + notification, read-view checkbox saves, Esc layering, image paste → attachment + inline, lightbox); `share_links.sql` covers auto-approve. Untested: real Google pending user end-to-end join.
 - [ ] Deploy (commit → archive → `up -d --build web`, SQL for 000014 given to user).
 
+### Phase 6 — Uploaded board backgrounds (image / GIF / Lottie) — planned 2026-12-22, not started
+Decisions (user): no animated presets; users **upload** a background: JPG, PNG, GIF or Lottie `.json`, all shipped together, **10 MB max** each. Anyone who can change the background today can upload. Animation plays when the board uses an animated file; each user can turn it off, saved **per account**. Existing colours/gradients stay. Proposed additions: WebP, dark overlay.
+
+**A. Database (new migration)**
+- [ ] `board_backgrounds`: id, board_id (cascade), uploader_id, kind (`image` / `lottie`), animated, stored_name, still_name (nullable), mime, size_bytes, created_at. RLS select = same visibility as the board; no client insert/update/delete; explicit grants.
+- [ ] `boards.background_upload_id` (nullable; a uuid does not fit the `boards.background` format check) with a FK that guarantees the upload belongs to the same board. `boards.background` stays as the fallback colour. `boards.background_dim` (0–80) for the overlay. Column update grants.
+- [ ] Delete trigger queues both files in `app_private.deleted_files`. One upload kept per board: replacing or removing it deletes the old row.
+- [ ] `profiles.animate_backgrounds boolean not null default true` + column update grant; changing it must not broadcast to boards.
+
+**B. Upload + serving**
+- [ ] `POST /api/backgrounds` (board_id, file, optional still): approved user + same permission as `boards_update`, service-role insert, 10 MB limit. Check file signatures, not just the browser's mime type. No SVG.
+- [ ] Lottie validation on the server: parses as JSON, expected structure, sane dimensions/frame rate/duration, layer count cap, **no expressions, no external asset URLs** (embedded raster images only).
+- [ ] `GET /api/backgrounds/[id]` (+ still variant): RLS-checked, `nosniff`, sandbox CSP, private immutable cache (new id per upload). `DELETE` = back to colour.
+- [ ] Browser side: downscale large JPG/PNG before upload; capture a still frame for GIF/animated WebP/Lottie.
+
+**C. Display**
+- [ ] `components/board/board-background.tsx` used by `BoardShell`: fallback colour → still → full file, cover, `aria-hidden`, `pointer-events: none`, behind header and lists, plus the dark overlay. Load failure keeps the colour.
+- [ ] Lottie via `lottie-web` light build (no expressions), lazy-loaded only on boards that need it; destroyed on change/unmount.
+- [ ] Pause Lottie on hidden tab, during drag, and when the route is left (hidden Activity). GIFs cannot be paused → swap to the still when motion is off.
+- [ ] No header `backdrop-blur` while something is animating.
+- [ ] Boards grid + admin show the still (or the colour), never the animation. Join page shows the colour only (visitor is not a member yet).
+- [ ] Background and overlay changes keep applying live for other members.
+
+**D. UI**
+- [ ] Board settings: upload / replace / remove, preview, overlay slider, progress and clear errors. The create dialog keeps colours only (no board to attach a file to yet).
+- [ ] "Animate backgrounds" switch in the board bar (md+) and `BoardMenu` (mobile), shown only on animated boards; optimistic with rollback. `prefers-reduced-motion` always wins.
+
+**E. Verify**
+- [ ] Lint + tsc + build; boards without Lottie load no player code.
+- [ ] Manual: each file type, oversized/fake/malicious files rejected, non-member gets 404, old files are cleaned up, drag stays smooth on a weak laptop and a phone, second user sees the change live.
+- [ ] Deploy: migration before web; check that the backup covers the new files.
+
+Risks: a 10 MB background is downloaded by every member on first open (mobile data, VPS bandwidth). A valid Lottie can still be heavy enough to slow the board for everyone; the per-user switch is the escape hatch, so it must stay usable on a slow board.
+
 ---
 
 ## 11. Open Questions / Risks
@@ -465,7 +499,7 @@ Decisions (user): Tiptap v3 WYSIWYG; description = click-to-edit with Save/Cance
 5. ~~**Due-date notifications**~~ — **resolved: `pg_cron`** inside Postgres.
 8. **Concurrent text edits** — description/title are last-write-wins per field in v1 (no collaborative editing). OK?
 9. **Supabase self-hosted version drift** — pin image tags in `supabase/docker` and keep the local CLI version close to them, so `broadcast_changes`, auth hooks and Realtime Authorization behave the same in dev and prod.
-6. **Board backgrounds** — presets only (colors/gradients + bundled images) vs user upload. Default: presets in v1.
+6. **Board backgrounds** — presets only in v1; user uploads planned in Phase 6 (decided 2026-12-22).
 7. **Roles** — owner/editor only in v1 (viewer/member roles later) — OK?
 
 ---
