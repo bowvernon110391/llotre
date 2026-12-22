@@ -491,7 +491,7 @@ Decisions (user): no animated presets; users **upload** a background: JPG, PNG, 
 
 Risks: a 10 MB background is downloaded by every member on first open (mobile data, VPS bandwidth). A valid Lottie can still be heavy enough to slow the board for everyone; the per-user switch is the escape hatch, so it must stay usable on a slow board.
 
-### Phase 7 — Board chat — BUILT 2026-12-22 on `feature/board-chat` (not deployed, not merged)
+### Phase 7 — Board chat — built + DEPLOYED 2026-12-22 from `feature/board-chat` (rollback image on the VPS: `llotre-web:pre-chat`)
 **As built: A–F are done and tested locally.** Differences from the plan below:
 - Clients have no direct access to the message tables; all reads and writes go through `chat_*` database functions.
 - Retention runs hourly (at most 5,000 messages per board per run). File cleanup runs inside the web container (`web/instrumentation.ts`: 1 minute after start, then hourly), so **no VPS cron or secret route is needed**.
