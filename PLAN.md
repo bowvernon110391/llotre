@@ -452,7 +452,12 @@ Decisions (user): Tiptap v3 WYSIWYG; description = click-to-edit with Save/Cance
 - [x] Verify: lint + tsc + build; browser check (markdown shortcuts, slash, @mention → `@[Name](uuid)` + notification, read-view checkbox saves, Esc layering, image paste → attachment + inline, lightbox); `share_links.sql` covers auto-approve. Untested: real Google pending user end-to-end join.
 - [ ] Deploy (commit → archive → `up -d --build web`, SQL for 000014 given to user).
 
-### Phase 6 — Uploaded board backgrounds (image / GIF / Lottie) — planned 2026-12-22, not started
+### Phase 6 — Uploaded board backgrounds (image / GIF / Lottie) — built 2026-12-22 on `feature/board-backgrounds`, NOT merged or deployed
+**As built: A–D are done.** Differences from the plan below:
+- `boards.background_upload` jsonb summary (`{id, kind, animated}`, written only by triggers) instead of a FK column, so the normal boards row/broadcast carries it. Members may delete `board_backgrounds` rows directly (RLS).
+- Resizing and stills happen on the server with `sharp` (JPG/PNG → WebP max 2560 px, EXIF dropped), not in the browser. Lottie has no still: grids show the colour, motion off shows a frozen middle frame.
+- Tests: `supabase/tests/board_uploads.sql`, `web/scripts/background-smoke.mjs`.
+
 Decisions (user): no animated presets; users **upload** a background: JPG, PNG, GIF or Lottie `.json`, all shipped together, **10 MB max** each. Anyone who can change the background today can upload. Animation plays when the board uses an animated file; each user can turn it off, saved **per account**. Existing colours/gradients stay. Proposed additions: WebP, dark overlay.
 
 **A. Database (new migration)**
@@ -480,9 +485,9 @@ Decisions (user): no animated presets; users **upload** a background: JPG, PNG, 
 - [ ] "Animate backgrounds" switch in the board bar (md+) and `BoardMenu` (mobile), shown only on animated boards; optimistic with rollback. `prefers-reduced-motion` always wins.
 
 **E. Verify**
-- [ ] Lint + tsc + build; boards without Lottie load no player code.
-- [ ] Manual: each file type, oversized/fake/malicious files rejected, non-member gets 404, old files are cleaned up, drag stays smooth on a weak laptop and a phone, second user sees the change live.
-- [ ] Deploy: migration before web; check that the backup covers the new files.
+- [x] Lint + tsc + build; each file type, oversized/fake/malicious files rejected, non-member gets 404; pause on switch and during drag; live swap without reload; mobile drawer switch.
+- [ ] Manual: real Lottie/GIF files, smooth drag on a weak laptop and a phone, second user sees the change live, device reduced-motion setting.
+- [ ] Deploy: migration 000018 before web (backup already covers the attachments folder).
 
 Risks: a 10 MB background is downloaded by every member on first open (mobile data, VPS bandwidth). A valid Lottie can still be heavy enough to slow the board for everyone; the per-user switch is the escape hatch, so it must stay usable on a slow board.
 
