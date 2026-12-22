@@ -8,6 +8,8 @@ export type Board = {
   background_upload: BackgroundUpload | null;
   /** Dark overlay on the upload, 0-80 %. */
   background_dim: number;
+  /** Chat messages are deleted after this many days; null = kept. */
+  chat_retention_days: number | null;
   owner_id: string;
   archived_at: string | null;
   created_at: string;

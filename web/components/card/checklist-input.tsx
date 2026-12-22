@@ -3,9 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { memberName, useMembers } from "@/lib/store/board-store";
 import { mentionsIn, plainBody, toMarkup } from "@/lib/mentions";
-import { Avatar } from "@/components/avatar";
-
-const QUERY_RE = /(^|\s)@([^\s@]{0,30})$/;
+import { useMentionPicker } from "@/components/mention-picker";
 
 /**
  * Auto-growing one-line-ish textarea for checklist item text (raw inline markdown).
@@ -33,18 +31,24 @@ export function ChecklistInput({
   const [text, setText] = useState(() => plainBody(value));
   const picked = useRef(mentionsIn(value));
   const ref = useRef<HTMLTextAreaElement>(null);
-  const [query, setQuery] = useState<string | null>(null);
-  const [index, setIndex] = useState(0);
   const done = useRef(false);
 
-  const matches = useMemo(() => {
-    if (query === null) return [];
-    const q = query.toLowerCase();
-    return members
-      .filter((m) => memberName(m).toLowerCase().includes(q) || (m.profile?.email ?? "").toLowerCase().includes(q))
-      .slice(0, 6);
-  }, [members, query]);
-  const open = query !== null && matches.length > 0;
+  const people = useMemo(
+    () =>
+      members.map((m) => ({ id: m.user_id, name: memberName(m), email: m.profile?.email, avatar_url: m.profile?.avatar_url })),
+    [members],
+  );
+  const mention = useMentionPicker({
+    people,
+    onPick: (next, caret, person) => {
+      picked.current.push(person);
+      setText(next);
+      requestAnimationFrame(() => {
+        ref.current?.focus();
+        ref.current?.setSelectionRange(caret, caret);
+      });
+    },
+  });
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -59,29 +63,6 @@ export function ChecklistInput({
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
   }, []);
-
-  function updateQuery(el: HTMLTextAreaElement) {
-    const m = QUERY_RE.exec(el.value.slice(0, el.selectionStart));
-    setQuery(m ? m[2] : null);
-    setIndex(0);
-  }
-
-  function pick(i: number) {
-    const el = ref.current;
-    const m = matches[i];
-    if (!el || !m) return;
-    const name = memberName(m).replace(/[[\]]/g, "");
-    const caret = el.selectionStart;
-    const before = text.slice(0, caret).replace(/@([^\s@]{0,30})$/, `@${name} `);
-    const next = before + text.slice(caret);
-    picked.current.push({ name, userId: m.user_id });
-    setText(next);
-    setQuery(null);
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(before.length, before.length);
-    });
-  }
 
   function save() {
     const t = text.replace(/\s*\n\s*/g, " ").trim();
@@ -104,21 +85,16 @@ export function ChecklistInput({
         placeholder={placeholder}
         onChange={(e) => {
           setText(e.target.value.replace(/\n/g, ""));
-          updateQuery(e.target);
+          mention.track(e.target);
         }}
-        onSelect={(e) => updateQuery(e.currentTarget)}
+        onSelect={(e) => mention.track(e.currentTarget)}
         onBlur={() => {
-          setQuery(null);
+          mention.close();
           if (saveOnBlur && !done.current) save();
         }}
         onKeyDown={(e) => {
           e.stopPropagation();
-          if (open) {
-            if (e.key === "ArrowDown") return e.preventDefault(), setIndex((i) => (i + 1) % matches.length);
-            if (e.key === "ArrowUp") return e.preventDefault(), setIndex((i) => (i - 1 + matches.length) % matches.length);
-            if (e.key === "Enter" || e.key === "Tab") return e.preventDefault(), pick(index);
-            if (e.key === "Escape") return e.preventDefault(), setQuery(null);
-          }
+          if (mention.onKeyDown(e)) return;
           if (e.key === "Enter") {
             e.preventDefault();
             save();
@@ -131,28 +107,7 @@ export function ChecklistInput({
         onPointerDown={(e) => e.stopPropagation()}
         className="input resize-none overflow-hidden text-sm"
       />
-      {open ? (
-        <ul role="listbox" className="suggestion-pop absolute left-0 top-full z-40 mt-1 w-64 p-1">
-          {matches.map((m, i) => (
-            <li key={m.user_id}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={i === index}
-                onMouseDown={(e) => e.preventDefault()}
-                onMouseEnter={() => setIndex(i)}
-                onClick={() => pick(i)}
-                className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm ${
-                  i === index ? "bg-trello/10" : "hover:bg-slate-100 dark:hover:bg-slate-700"
-                }`}
-              >
-                <Avatar name={memberName(m)} url={m.profile?.avatar_url} size={20} />
-                <span className="truncate">{memberName(m)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {mention.popup}
       <div className="mt-1 flex items-center gap-2">
         {submitLabel ? (
           <button type="button" className="btn-primary" onMouseDown={(e) => e.preventDefault()} onClick={save}>

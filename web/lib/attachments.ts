@@ -47,4 +47,10 @@ export async function sweepDeletedFiles() {
     }
   }
   if (done.length) await admin.rpc("deleted_files_ack", { names: done });
+  return done.length;
+}
+
+/** Hourly (instrumentation.ts): keep going while full batches come back. */
+export async function sweepAllDeletedFiles() {
+  for (let i = 0; i < 50; i++) if ((await sweepDeletedFiles()) < 200) return;
 }

@@ -6,6 +6,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme";
 import { LogoIcon } from "@/components/icons";
 import { MobileMenu } from "@/components/mobile-menu";
+import { ChatUser } from "@/components/chat/chat-dock";
 
 export function AppHeader({
   profile,
@@ -47,6 +48,7 @@ export function AppHeader({
         <SignOutButton className="whitespace-nowrap hover:bg-white/20" />
       </div>
       <MobileMenu profile={profile}>{menu}</MobileMenu>
+      <ChatUser id={profile.id} name={profile.full_name ?? profile.email} avatar_url={profile.avatar_url} />
     </header>
   );
 }

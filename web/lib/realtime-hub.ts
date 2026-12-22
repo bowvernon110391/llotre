@@ -30,7 +30,7 @@ type Entry = {
  * topic that is already open, and callbacks can't be added after subscribe(), so every
  * component that needs `user:{id}` or `board:{id}` must go through here.
  *
- * `board:*` channels always have presence enabled (whoever opens the channel first), so the
+ * `chat:*` uses presence for "is typing". `board:*` channels always have presence enabled (whoever opens the channel first), so the
  * board page can track even if e.g. the settings page created the channel. The presence key
  * is per tab; consumers group metas by their own `user_id` field.
  */
@@ -81,7 +81,7 @@ async function open(topic: string, e: Entry) {
   if (entries.get(topic) !== e) return; // dropped meanwhile
 
   const ch: RealtimeChannel = supabase
-    .channel(topic, { config: { private: true, presence: { key: TAB_KEY, enabled: topic.startsWith("board:") } } })
+    .channel(topic, { config: { private: true, presence: { key: TAB_KEY, enabled: /^(board|chat):/.test(topic) } } })
     .on("broadcast", { event: "*" }, ({ payload }: { payload: unknown }) => {
       for (const l of e.listeners) l.onMessage?.(payload as RtMessage);
     })

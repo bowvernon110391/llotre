@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { subscribeTopic } from "@/lib/realtime-hub";
+import { openRoom } from "@/lib/store/chat-store";
 import type { Notification } from "@/lib/types";
 import { inlineText, parseInline } from "@/lib/inline-md";
 import { headerPopover, Popover } from "@/components/popover";
@@ -21,6 +22,8 @@ function text(n: Notification) {
       return `You were assigned to “${p.card_title ?? ""}”`;
     case "mentioned":
       return `${p.author_name ?? "Someone"} mentioned you on “${p.card_title ?? ""}”: ${p.excerpt ?? ""}`;
+    case "chat_mentioned":
+      return `${p.author_name ?? "Someone"} mentioned you in the “${p.board_title ?? ""}” chat: ${p.excerpt ?? ""}`;
     case "comment_added":
       return `New comment on “${p.card_title ?? ""}”: ${p.excerpt ?? ""}`;
     case "due_soon":
@@ -113,7 +116,13 @@ export function NotificationBell({ userId }: { userId: string }) {
               <li key={n.id}>
                 <Link
                   href={href(n)}
-                  onClick={() => setOpen(false)}
+                  onClick={(e) => {
+                    setOpen(false);
+                    if (n.type !== "chat_mentioned") return;
+                    e.preventDefault(); // the chat opens on any page
+                    const p = n.payload as { board_id: string; message_id: string; seq: number };
+                    openRoom(p.board_id, { id: p.message_id, seq: p.seq });
+                  }}
                   className="block rounded px-2 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
                 >
                   <div className="line-clamp-2">{text(n)}</div>

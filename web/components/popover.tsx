@@ -7,7 +7,7 @@ import { stopDrag } from "@/lib/stop-drag";
  * For popovers opened from the header: below md they span the header's width instead of
  * hanging off their button. The wrapper must be `md:relative` (not `relative`).
  */
-export const headerPopover = "max-md:inset-x-2 max-md:w-auto max-md:max-w-none";
+export const headerPopover = "header-popover max-md:inset-x-2 max-md:w-auto max-md:max-w-none";
 
 /** Minimal anchored popover: closes on outside click / Escape. Parent controls `open`. */
 export function Popover({

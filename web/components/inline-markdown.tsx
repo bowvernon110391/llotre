@@ -3,6 +3,17 @@
 import { Fragment, useMemo } from "react";
 import { parseInline, type MdNode } from "@/lib/inline-md";
 
+/** Custom drawing for a bare URL (chat: card chips). Return null to keep the normal link. */
+export type LinkRenderer = (href: string, fallback: React.ReactNode) => React.ReactNode;
+
+export function renderInline(nodes: MdNode[], me: string | undefined, bareLink?: LinkRenderer): React.ReactNode[] {
+  return render(nodes, me).map((el, i) => {
+    const n = nodes[i];
+    const custom = bareLink && typeof n !== "string" && n.t === "a" && n.c.length === 1 && n.c[0] === n.href ? bareLink(n.href, el) : null;
+    return custom ? <Fragment key={`c${i}`}>{custom}</Fragment> : el;
+  });
+}
+
 function render(nodes: MdNode[], me: string | undefined, key = ""): React.ReactNode[] {
   return nodes.map((n, i) => {
     const k = `${key}${i}`;

@@ -59,6 +59,9 @@ body {
   }
 }
 
+/* The board is its own stacking context, so the chat panel would cover open header popovers. */
+body:has(.header-popover) .chat-panel { visibility: hidden; }
+
 /* ---------- Rich text (Tiptap) — `.md` = rendered markdown, editor + read view ---------- */
 .md {
   @apply text-sm leading-relaxed break-words outline-none;

@@ -11,6 +11,7 @@ import type { Board, BoardMember } from "@/lib/types";
 import { Avatar } from "@/components/avatar";
 import { ShareLinkPanel } from "@/components/board/share-link-panel";
 import { BackgroundUploadPanel } from "./background-upload";
+import { ChatSettings } from "./chat-settings";
 
 export type Invite = { id: string; email: string; accepted_at: string | null; created_at: string };
 
@@ -215,6 +216,12 @@ export function BoardSettings({
       <Section title="Share link">
         <ShareLinkPanel boardId={board.id} isOwner={isOwner} />
       </Section>
+
+      {isOwner ? (
+        <Section title="Chat">
+          <ChatSettings board={board} />
+        </Section>
+      ) : null}
 
       {isOwner ? (
         <Section title="Danger zone">

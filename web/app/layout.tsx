@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/toaster";
 import { ThemeProvider } from "@/components/theme";
+import { ChatDock } from "@/components/chat/chat-dock";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
@@ -17,6 +19,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-sans">
         <ThemeProvider>
           {children}
+          <Suspense fallback={null}>
+            <ChatDock />
+          </Suspense>
           <Toaster />
         </ThemeProvider>
       </body>

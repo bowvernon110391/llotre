@@ -56,6 +56,10 @@ export function describeActivity(
       return `added ${memberName(d.user_id)} to this board`;
     case "member_removed":
       return `removed ${memberName(d.user_id)} from this board`;
+    case "chat_cleared":
+      return "cleared the board chat";
+    case "chat_retention_changed":
+      return d.days ? `set chat messages to be deleted after ${d.days} days` : "turned off automatic chat deletion";
     default:
       return a.type.replace(/_/g, " ");
   }

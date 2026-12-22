@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { useBoard } from "@/lib/store/board-store";
+import { useChat } from "@/lib/store/chat-store";
 import { BoardBackground } from "./board-background";
 import { useReducedMotion } from "./use-motion";
 
@@ -12,6 +14,11 @@ export function BoardShell({ children }: { children: React.ReactNode }) {
   const animate = useBoard((s) => s.animate);
   const dragging = useBoard((s) => s.dragging);
   const motion = !useReducedMotion() && animate;
+  // the floating chat button gets out of the way during a drag
+  useEffect(() => {
+    useChat.setState({ dragging });
+    return () => useChat.setState({ dragging: false });
+  }, [dragging]);
   return (
     // data-animating: the header drops its backdrop blur, which would re-render every frame
     <div
