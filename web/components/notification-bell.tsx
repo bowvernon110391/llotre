@@ -7,7 +7,7 @@ import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { subscribeTopic } from "@/lib/realtime-hub";
 import type { Notification } from "@/lib/types";
 import { inlineText, parseInline } from "@/lib/inline-md";
-import { Popover } from "@/components/popover";
+import { headerPopover, Popover } from "@/components/popover";
 import { BellIcon } from "@/components/icons";
 
 const plainItem = (s?: string) => inlineText(parseInline(s ?? ""));
@@ -94,7 +94,7 @@ export function NotificationBell({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="relative">
+    <div className="md:relative">
       <button aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`} onClick={openPanel} className="relative rounded p-1.5 hover:bg-white/20">
         <BellIcon className="h-5 w-5" />
         {unread ? (
@@ -103,7 +103,7 @@ export function NotificationBell({ userId }: { userId: string }) {
           </span>
         ) : null}
       </button>
-      <Popover open={open} onClose={() => setOpen(false)} align="right" className="w-80 max-w-[90vw] max-h-[70vh] overflow-y-auto">
+      <Popover open={open} onClose={() => setOpen(false)} align="right" className={`w-80 max-w-[90vw] max-h-[70vh] overflow-y-auto ${headerPopover}`}>
         <div className="mb-2 text-center text-xs font-semibold text-slate-500">Notifications</div>
         {items.length === 0 ? (
           <div className="p-4 text-center text-sm text-slate-500">You&apos;re all caught up.</div>

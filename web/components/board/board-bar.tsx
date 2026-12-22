@@ -6,24 +6,24 @@ import { useRouter } from "next/navigation";
 import { useShallow } from "zustand/react/shallow";
 import { useBoard, useMembers } from "@/lib/store/board-store";
 import { updateBoard } from "@/lib/mutations/board";
-import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { subscribeTopic } from "@/lib/realtime-hub";
 import { toast } from "@/lib/toast";
-import { friendlyError } from "@/lib/errors";
 import { InlineEdit } from "@/components/inline-edit";
 import { Avatar } from "@/components/avatar";
 import { SettingsIcon, ShareIcon, StarIcon } from "@/components/icons";
 import { ActivityButton, ArchiveButton, FilterButton } from "./board-tools";
 import { ShareLinkPanel } from "./share-link-panel";
+import { useToggleStar } from "./use-toggle-star";
 import { Popover } from "@/components/popover";
 
-export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
+export function BoardBar() {
   const router = useRouter();
   const board = useBoard((s) => s.board);
   const deleted = useBoard((s) => s.deleted);
   const members = useMembers();
   const online = useBoard(useShallow((s) => s.presence.map((p) => p.user_id)));
-  const [starred, setStarred] = useState(initialStarred);
+  const [starred, toggleStar] = useToggleStar();
+  const setStarred = useBoard((s) => s.setStarred);
   const [shareOpen, setShareOpen] = useState(false);
   const me = useBoard((s) => s.me);
   const readOnly = useBoard((s) => s.readOnly);
@@ -47,33 +47,23 @@ export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
           }
         },
       }),
-    [me, board.id],
+    [me, board.id, setStarred],
   );
-
-  async function toggleStar() {
-    const on = !starred;
-    setStarred(on);
-    const supabase = getSupabaseBrowser();
-    const { error } = on
-      ? await supabase.from("board_stars").insert({ board_id: board.id })
-      : await supabase.from("board_stars").delete().eq("board_id", board.id);
-    if (error) {
-      setStarred(!on);
-      toast(`Couldn't update star: ${friendlyError(error)}`, "error");
-    }
-  }
 
   if (readOnly) {
     return (
       <>
-        <span className="max-w-[40vw] truncate px-2 py-1 text-base font-bold">{board.title}</span>
-        <span className="rounded bg-amber-400 px-2 py-0.5 text-xs font-semibold text-amber-950" title="You're not a member of this board">
-          Admin view · read-only
+        <span className="truncate px-2 py-1 text-base font-bold md:max-w-[40vw]">{board.title}</span>
+        <span className="shrink-0 rounded bg-amber-400 px-2 py-0.5 text-xs font-semibold text-amber-950" title="You're not a member of this board">
+          <span className="hidden md:inline">Admin view · read-only</span>
+          <span className="md:hidden">Read-only</span>
         </span>
-        <div className="ml-auto flex items-center gap-0.5">
+        <div className="ml-auto flex shrink-0 items-center gap-0.5">
           <FilterButton />
-          <ActivityButton />
-          <ArchiveButton />
+          <div className="hidden items-center gap-0.5 md:flex">
+            <ActivityButton />
+            <ArchiveButton />
+          </div>
           <div className="mx-2 hidden -space-x-1.5 md:flex">
             {members.slice(0, 6).map((m) => (
               <span key={m.user_id} title={m.profile?.full_name ?? m.profile?.email}>
@@ -93,21 +83,24 @@ export function BoardBar({ starred: initialStarred }: { starred: boolean }) {
         value={board.title}
         ariaLabel="Board title"
         onSave={(title) => updateBoard(board.id, { title })}
-        className="max-w-[40vw] rounded px-2 py-1 text-base font-bold hover:bg-white/20"
-        inputClassName="w-64 max-w-[50vw] rounded px-2 py-1 text-base font-bold text-slate-900"
+        className="min-w-0 rounded px-2 py-1 text-base font-bold hover:bg-white/20 md:max-w-[40vw]"
+        inputClassName="w-64 min-w-0 rounded px-2 py-1 text-base font-bold text-slate-900 md:max-w-[50vw]"
       />
       <button
         aria-label={starred ? "Unstar board" : "Star board"}
         onClick={toggleStar}
-        className="rounded p-1.5 hover:bg-white/20"
+        className="hidden rounded p-1.5 hover:bg-white/20 md:block"
       >
         <StarIcon filled={starred} className={starred ? "text-yellow-300" : ""} />
       </button>
-      <div className="ml-auto flex items-center gap-0.5">
+      <div className="ml-auto shrink-0">
         <FilterButton />
+      </div>
+      {/* below md these live in the drawer (BoardMenu) */}
+      <div className="-ml-1.5 hidden shrink-0 items-center gap-0.5 md:flex">
         <ActivityButton />
         <ArchiveButton />
-        <div className="mx-2 hidden -space-x-1.5 md:flex">
+        <div className="mx-2 flex -space-x-1.5">
           {sortedMembers.slice(0, 6).map((m) => {
             const isOnline = online.includes(m.user_id);
             return (

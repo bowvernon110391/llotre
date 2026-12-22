@@ -7,6 +7,7 @@ import { BoardShell } from "@/components/board/board-shell";
 import { AppHeader } from "@/components/app-header";
 import { BoardStoreProvider } from "@/lib/store/board-store";
 import { BoardBar } from "@/components/board/board-bar";
+import { BoardMenu } from "@/components/board/board-menu";
 import { BoardCanvas } from "@/components/board/board-canvas";
 import { loadBoardSnapshot } from "@/lib/board-snapshot";
 import { BoardRealtime } from "@/components/board/board-realtime";
@@ -23,10 +24,10 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
   if (!snapshot) notFound();
 
   return (
-    <BoardStoreProvider key={id} snapshot={snapshot} me={profile.id}>
+    <BoardStoreProvider key={id} snapshot={snapshot} me={profile.id} starred={!!star.data}>
       <BoardShell>
-        <AppHeader profile={profile} translucent>
-          <BoardBar starred={!!star.data} />
+        <AppHeader profile={profile} translucent menu={<BoardMenu />}>
+          <BoardBar />
         </AppHeader>
         <BoardCanvas />
       </BoardShell>

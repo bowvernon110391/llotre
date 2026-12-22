@@ -49,6 +49,16 @@ body {
   @apply block w-full rounded px-3 py-1.5 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700;
 }
 
+@keyframes drawer-in {
+  from { transform: translateX(100%); }
+}
+@utility drawer-in {
+  animation: drawer-in 180ms ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /* ---------- Rich text (Tiptap) — `.md` = rendered markdown, editor + read view ---------- */
 .md {
   @apply text-sm leading-relaxed break-words outline-none;

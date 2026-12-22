@@ -46,6 +46,9 @@ export type PresenceUser = { user_id: string; name: string; avatar_url: string |
 export type BoardState = Maps & {
   board: Board;
   me: string;
+  /** I starred this board. */
+  starred: boolean;
+  setStarred: (on: boolean) => void;
   /** Admin viewing a board they are not a member of: no writes, no presence. */
   readOnly: boolean;
   deleted: boolean;
@@ -121,10 +124,12 @@ function mapsFrom(s: BoardSnapshot): Maps {
   };
 }
 
-function createBoardStore(s: BoardSnapshot, me: string) {
+function createBoardStore(s: BoardSnapshot, me: string, starred: boolean) {
   return createStore<BoardState>()((set) => ({
     board: s.board,
     me,
+    starred,
+    setStarred: (on) => set({ starred: on }),
     readOnly: !s.members.some((m) => m.user_id === me),
     deleted: false,
     removed: false,
@@ -185,13 +190,15 @@ let active: StoreApi<BoardState> | null = null;
 export function BoardStoreProvider({
   snapshot,
   me,
+  starred,
   children,
 }: {
   snapshot: BoardSnapshot;
   me: string;
+  starred: boolean;
   children: React.ReactNode;
 }) {
-  const [store] = useState(() => createBoardStore(snapshot, me));
+  const [store] = useState(() => createBoardStore(snapshot, me, starred));
   useEffect(() => {
     active = store;
     return () => {

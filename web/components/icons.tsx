@@ -69,6 +69,8 @@ function Line({ d, className = "" }: P & { d: string }) {
   );
 }
 
+export const MenuIcon = (p: P) => <Line {...p} d="M4 6h16M4 12h16M4 18h16" />;
+export const BackIcon = (p: P) => <Line {...p} d="M19 12H5M11 18l-6-6 6-6" />;
 export const TagIcon = (p: P) => <Line {...p} d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01" />;
 export const UserIcon = (p: P) => <Line {...p} d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z" />;
 export const ClockIcon = (p: P) => <Line {...p} d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2" />;
