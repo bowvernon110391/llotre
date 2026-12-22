@@ -46,6 +46,8 @@ function href(n: Notification) {
 export function NotificationBell({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Notification[]>([]);
+  /** Unread when the panel was opened: opening marks them read, but they stay highlighted. */
+  const [fresh, setFresh] = useState<string[]>([]);
   const unread = items.filter((n) => !n.read_at).length;
 
   useEffect(() => {
@@ -57,7 +59,10 @@ export function NotificationBell({ userId }: { userId: string }) {
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(30)
-        .then(({ data }: { data: unknown }) => !cancelled && setItems((data ?? []) as Notification[]));
+        .then(({ data }: { data: unknown }) => {
+          // no data = the request failed (offline, expired session): keep what we have
+          if (!cancelled && data) setItems(data as Notification[]);
+        });
     void load();
 
     // Live updates on the private user:{id} channel (shared with /boards and the star button).
@@ -89,7 +94,8 @@ export function NotificationBell({ userId }: { userId: string }) {
   }, [userId]);
 
   async function openPanel() {
-    setOpen((o) => !o);
+    if (!open) setFresh(items.filter((n) => !n.read_at).map((n) => n.id));
+    setOpen(!open);
     if (!unread) return;
     const now = new Date().toISOString();
     setItems((xs) => xs.map((n) => (n.read_at ? n : { ...n, read_at: now })));
@@ -112,7 +118,9 @@ export function NotificationBell({ userId }: { userId: string }) {
           <div className="p-4 text-center text-sm text-slate-500">You&apos;re all caught up.</div>
         ) : (
           <ul className="space-y-1">
-            {items.map((n) => (
+            {items.map((n) => {
+              const isNew = !n.read_at || fresh.includes(n.id);
+              return (
               <li key={n.id}>
                 <Link
                   href={href(n)}
@@ -123,13 +131,19 @@ export function NotificationBell({ userId }: { userId: string }) {
                     const p = n.payload as { board_id: string; message_id: string; seq: number };
                     openRoom(p.board_id, { id: p.message_id, seq: p.seq });
                   }}
-                  className="block rounded px-2 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
+                  className={`block rounded px-2 py-1.5 text-sm ${
+                    isNew ? "bg-trello/10 hover:bg-trello/20 dark:bg-trello/25 dark:hover:bg-trello/35" : "hover:bg-slate-100 dark:hover:bg-slate-700"
+                  }`}
                 >
-                  <div className="line-clamp-2">{text(n)}</div>
-                  <div className="text-xs text-slate-500">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</div>
+                  <div className={`line-clamp-2 ${isNew ? "font-medium" : ""}`}>{text(n)}</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    {isNew ? <span className="font-semibold text-trello dark:text-sky-300">New · </span> : null}
+                    {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}
+                  </div>
                 </Link>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </Popover>
