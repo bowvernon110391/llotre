@@ -37,6 +37,8 @@ import { MessageRow, PendingRow } from "./chat-message";
 
 const RUN_MS = 5 * 60_000; // messages closer than this by one author are drawn as one run
 const TYPING_MS = 3000;
+const toolButton =
+  "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 max-sm:h-9 max-sm:w-9";
 
 function dayLabel(iso: string) {
   const d = new Date(iso);
@@ -358,7 +360,7 @@ function Composer({
 
   return (
     <form
-      className="border-t border-slate-200 p-2 dark:border-slate-700"
+      className="px-3 pb-3 pt-1"
       onSubmit={(e) => {
         e.preventDefault();
         send();
@@ -408,7 +410,7 @@ function Composer({
           Too long by {over.toLocaleString("en")} characters (max 4,000).
         </p>
       ) : null}
-      <div className="flex items-end gap-1">
+      <div className="flex items-end gap-1 rounded-xl border border-slate-300 bg-white p-1 focus-within:border-trello focus-within:ring-2 focus-within:ring-trello/30 dark:border-slate-600 dark:bg-slate-800">
         <input
           ref={picker}
           type="file"
@@ -419,16 +421,9 @@ function Composer({
             e.target.value = "";
           }}
         />
-        <button type="button" aria-label="Attach files" title="Attach files" className="rounded p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" onClick={() => picker.current?.click()}>
-          <PaperclipIcon className="h-4 w-4" />
-        </button>
-        {touch ? null : (
-          <button type="button" aria-label="Insert emoji" title="Insert emoji (or type :smile)" className="rounded p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" onClick={() => setEmoji(true)}>
-            <SmileIcon className="h-4 w-4" />
-          </button>
-        )}
         <ChatInput
           autoFocus
+          bare
           insertRef={insert}
           value={draft.text}
           picked={draft.picked}
@@ -444,7 +439,21 @@ function Composer({
           onCancel={() => (draft.reply ? patchDraft(boardId, { reply: null }) : onClose())}
           onFiles={(fs) => addFiles(boardId, fs)}
         />
-        <button type="submit" aria-label="Send" title="Send" disabled={!canSend} className="btn-primary px-2 py-2">
+        <button type="button" aria-label="Attach files" title="Attach files" className={toolButton} onClick={() => picker.current?.click()}>
+          <PaperclipIcon className="h-4 w-4" />
+        </button>
+        {touch ? null : (
+          <button type="button" aria-label="Insert emoji" title="Insert emoji (or type :smile)" className={toolButton} onClick={() => setEmoji(true)}>
+            <SmileIcon className="h-4 w-4" />
+          </button>
+        )}
+        <button
+          type="submit"
+          aria-label="Send"
+          title="Send"
+          disabled={!canSend}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-trello text-white transition hover:bg-trello-dark disabled:bg-transparent disabled:text-slate-400 max-sm:h-9 max-sm:w-9"
+        >
           <SendIcon className="h-4 w-4" />
         </button>
       </div>

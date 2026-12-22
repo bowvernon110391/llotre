@@ -19,7 +19,7 @@ import { toMarkup } from "@/lib/mentions";
 import { Avatar } from "@/components/avatar";
 import { listRenderer } from "@/components/editor/suggestion-list";
 import type { MentionItem } from "@/components/editor/extensions";
-import type { ChatInputProps } from "./chat-input";
+import { boxClass, type ChatInputProps } from "./chat-input";
 
 /** Typing [text](https://…) makes a link (Tiptap only links bare URLs). */
 const LinkRule = Extension.create({
@@ -187,7 +187,7 @@ export default function ChatRichInput(props: ChatInputProps & { focusedRef: Reac
         role: "textbox",
         "aria-multiline": "true",
         "aria-label": placeholder,
-        class: "input md-inline md-editor chat-editor max-h-36 overflow-y-auto",
+        class: `${boxClass(props.bare)} md-inline md-editor chat-editor max-h-36 overflow-y-auto`,
       },
       handleKeyDown: (view, e) => {
         if (breaking.current || e.isComposing || view.composing) return false;

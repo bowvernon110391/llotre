@@ -12,6 +12,8 @@ export type ChatInputProps = {
   people: Person[];
   placeholder: string;
   autoFocus?: boolean;
+  /** No border/background of its own (the composer draws the box). */
+  bare?: boolean;
   onChange: (text: string) => void;
   onPick: (person: { name: string; userId: string }) => void;
   onSubmit: () => void;
@@ -20,6 +22,8 @@ export type ChatInputProps = {
   /** Receives a function that inserts text at the caret and focuses the box ("" = only focus). */
   insertRef?: React.Ref<(text: string) => void>;
 };
+
+export const boxClass = (bare?: boolean) => (bare ? "w-full bg-transparent px-2 py-1.5 text-sm outline-none" : "input");
 
 // The editor is heavy: fetched when a chat is first opened. If that fails, the plain box stays.
 const RichInput = lazy(() => import("./chat-rich-input").catch(() => ({ default: PlainInput })));
@@ -42,6 +46,7 @@ function PlainInput({
   people,
   placeholder,
   autoFocus,
+  bare,
   onChange,
   onPick,
   onSubmit,
@@ -79,8 +84,8 @@ function PlainInput({
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + 2}px`;
-  }, [value]);
+    el.style.height = `${el.scrollHeight + (bare ? 0 : 2)}px`; // + borders
+  }, [value, bare]);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -99,7 +104,7 @@ function PlainInput({
         placeholder={placeholder}
         aria-label={placeholder}
         // 16px on phones: iOS zooms the page into smaller inputs
-        className="input block max-h-36 resize-none overflow-y-auto max-sm:text-base"
+        className={`${boxClass(bare)} block max-h-36 resize-none overflow-y-auto max-sm:text-base`}
         onChange={(e) => {
           onChange(e.target.value);
           mention.track(e.target);
