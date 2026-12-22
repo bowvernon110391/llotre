@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, lazy, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, lazy, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { useMentionPicker, type Person } from "@/components/mention-picker";
 
 export const touchKeyboard = () => window.matchMedia("(pointer: coarse)").matches;
@@ -17,6 +17,8 @@ export type ChatInputProps = {
   onSubmit: () => void;
   onCancel: () => void;
   onFiles?: (files: File[]) => void;
+  /** Receives a function that inserts text at the caret and focuses the box ("" = only focus). */
+  insertRef?: React.Ref<(text: string) => void>;
 };
 
 // The editor is heavy: fetched when a chat is first opened. If that fails, the plain box stays.
@@ -45,6 +47,7 @@ function PlainInput({
   onSubmit,
   onCancel,
   onFiles,
+  insertRef,
   focusedRef,
 }: ChatInputProps & { focusedRef?: React.RefObject<boolean> }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -59,6 +62,17 @@ function PlainInput({
         ref.current?.setSelectionRange(caret, caret);
       });
     },
+  });
+
+  useImperativeHandle(insertRef, () => (text: string) => {
+    const el = ref.current;
+    if (!el) return;
+    const caret = el.selectionStart + text.length;
+    if (text) onChange(value.slice(0, el.selectionStart) + text + value.slice(el.selectionEnd));
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
   });
 
   useLayoutEffect(() => {

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { InputRule } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { Slice } from "@tiptap/pm/model";
+import { PluginKey } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import StarterKit from "@tiptap/starter-kit";
 import Blockquote from "@tiptap/extension-blockquote";
@@ -11,6 +12,8 @@ import { ListItem } from "@tiptap/extension-list";
 import Mention from "@tiptap/extension-mention";
 import { Extension } from "@tiptap/core";
 import { Placeholder } from "@tiptap/extensions";
+import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
+import { emojiById, loadEmoji, searchEmoji, type EmojiItem } from "@/lib/emoji";
 import { toDoc, toMarkdown } from "@/lib/chat-doc";
 import { toMarkup } from "@/lib/mentions";
 import { Avatar } from "@/components/avatar";
@@ -34,6 +37,40 @@ const LinkRule = Extension.create({
   },
 });
 
+/** `:smi` opens a list of emoji; `:smile:` is replaced right away. */
+const EmojiCodes = Extension.create<{ suggestion: Partial<SuggestionOptions<EmojiItem, EmojiItem>> }>({
+  name: "chatEmoji",
+  addOptions() {
+    return { suggestion: {} };
+  },
+  addInputRules() {
+    return [
+      new InputRule({
+        find: /(?:^|\s)(:([a-z0-9_+-]+):)$/i,
+        handler: ({ state, range, match }) => {
+          const native = emojiById(match[2]);
+          if (!native) return null;
+          state.tr.insertText(native, range.from + match[0].length - match[1].length, range.to);
+        },
+      }),
+    ];
+  },
+  addProseMirrorPlugins() {
+    return [
+      Suggestion<EmojiItem, EmojiItem>({
+        editor: this.editor,
+        pluginKey: new PluginKey("chatEmoji"),
+        char: ":",
+        minQueryLength: 2, // leaves :) and :D alone
+        allow: ({ editor }) => !editor.isActive("codeBlock") && !editor.isActive("code"),
+        command: ({ editor, range, props }) =>
+          editor.chain().focus().insertContentAt(range, { type: "text", text: `${props.native} ` }).run(),
+        ...this.options.suggestion,
+      }),
+    ];
+  },
+});
+
 /**
  * Chat box that formats while typing (mouse/trackpad devices; see chat-input.tsx).
  * Only offers what a sent message can show: no headings, tables, nesting or images.
@@ -45,7 +82,10 @@ export default function ChatRichInput(props: ChatInputProps & { focusedRef: Reac
   const emitted = useRef(value);
   const matches = useRef(0); // people shown in the open @ popup
   const popOpen = useRef(false);
+  const emojiMatches = useRef(0);
+  const emojiOpen = useRef(false);
   const breaking = useRef(false);
+  useEffect(() => void loadEmoji(), []);
   useEffect(() => {
     live.current = props;
   });
@@ -71,6 +111,27 @@ export default function ChatRichInput(props: ChatInputProps & { focusedRef: Reac
     }),
     ListItem.extend({ content: "paragraph" }),
     LinkRule,
+    EmojiCodes.configure({
+      suggestion: {
+        items: ({ query }) => {
+          const found = searchEmoji(query);
+          emojiMatches.current = found.length;
+          return found;
+        },
+        render: listRenderer<EmojiItem>(
+          {
+            itemKey: (e) => e.id,
+            renderItem: (e) => (
+              <>
+                <span className="text-lg leading-none">{e.native}</span>
+                <span className="truncate">:{e.id}:</span>
+              </>
+            ),
+          },
+          emojiOpen,
+        ),
+      },
+    }),
     Placeholder.configure({ placeholder }),
     Mention.configure({
       renderHTML: ({ node }) => ["span", { class: "mention" }, `@${node.attrs.label ?? ""}`],
@@ -131,6 +192,7 @@ export default function ChatRichInput(props: ChatInputProps & { focusedRef: Reac
       handleKeyDown: (view, e) => {
         if (breaking.current || e.isComposing || view.composing) return false;
         if (popOpen.current && (matches.current || e.key === "Escape")) return false;
+        if (emojiOpen.current && (emojiMatches.current || e.key === "Escape")) return false;
         if (e.key === "Escape") {
           e.preventDefault();
           live.current.onCancel();
@@ -166,6 +228,16 @@ export default function ChatRichInput(props: ChatInputProps & { focusedRef: Reac
       },
     },
   });
+
+  useImperativeHandle(
+    props.insertRef,
+    () => (text: string) => {
+      if (!editor) return;
+      if (text) editor.view.dispatch(editor.state.tr.insertText(text).scrollIntoView());
+      editor.commands.focus();
+    },
+    [editor],
+  );
 
   // Changed from outside (sent, draft cleared).
   useEffect(() => {

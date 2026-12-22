@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
+import { touchKeyboard } from "./chat-input";
 
 /** Full emoji picker (emoji-mart), loaded on first use. Data is bundled: nothing is fetched from a CDN. */
 export function EmojiPicker({ onPick, onClose }: { onPick: (emoji: string) => void; onClose: () => void }) {
@@ -23,6 +24,7 @@ export function EmojiPicker({ onPick, onClose }: { onPick: (emoji: string) => vo
           data,
           theme: resolvedTheme === "dark" ? "dark" : "light",
           set: "native",
+          autoFocus: !touchKeyboard(), // type to search right away
           previewPosition: "none",
           skinTonePosition: "search",
           dynamicWidth: true,

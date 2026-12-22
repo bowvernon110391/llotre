@@ -30,8 +30,8 @@ import {
   type RoomState,
 } from "@/lib/store/chat-store";
 import { ImageLightbox } from "@/components/image-lightbox";
-import { PaperclipIcon, SendIcon, XIcon } from "@/components/icons";
-import { ChatInput } from "./chat-input";
+import { PaperclipIcon, SendIcon, SmileIcon, XIcon } from "@/components/icons";
+import { ChatInput, touchKeyboard } from "./chat-input";
 import { EmojiPicker } from "./emoji-picker";
 import { MessageRow, PendingRow } from "./chat-message";
 
@@ -321,6 +321,13 @@ function Composer({
   const me = useChat((s) => s.me)!;
   const draft = useChat((s) => s.drafts[boardId]) ?? EMPTY_DRAFT;
   const picker = useRef<HTMLInputElement>(null);
+  const insert = useRef<(text: string) => void>(null);
+  const [touch] = useState(touchKeyboard); // phone keyboards have their own emoji key
+  const [emoji, setEmoji] = useState(false);
+  const closeEmoji = useCallback(() => {
+    setEmoji(false);
+    insert.current?.("");
+  }, []);
   const typing = useRef<ReturnType<typeof setTimeout> | null>(null);
   const people = useMemo(() => info.members.filter((p) => p.id !== me.id), [info.members, me.id]);
 
@@ -415,8 +422,14 @@ function Composer({
         <button type="button" aria-label="Attach files" title="Attach files" className="rounded p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" onClick={() => picker.current?.click()}>
           <PaperclipIcon className="h-4 w-4" />
         </button>
+        {touch ? null : (
+          <button type="button" aria-label="Insert emoji" title="Insert emoji (or type :smile)" className="rounded p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" onClick={() => setEmoji(true)}>
+            <SmileIcon className="h-4 w-4" />
+          </button>
+        )}
         <ChatInput
           autoFocus
+          insertRef={insert}
           value={draft.text}
           picked={draft.picked}
           people={people}
@@ -435,6 +448,15 @@ function Composer({
           <SendIcon className="h-4 w-4" />
         </button>
       </div>
+      {emoji ? (
+        <EmojiPicker
+          onClose={closeEmoji}
+          onPick={(e) => {
+            setEmoji(false);
+            insert.current?.(e);
+          }}
+        />
+      ) : null}
     </form>
   );
 }
