@@ -105,7 +105,8 @@ function ChecklistItemRow({ item }: { item: ChecklistItem }) {
             <Popover open={pop === "assign"} onClose={close} align="right"><ItemMembersPicker itemId={item.id} /></Popover>
           </div>
           {readOnly ? null : (
-            <span className="flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+            // focus-visible, not focus-within: a mouse drag leaves the row focused
+            <span className={`flex group-hover:opacity-100 group-has-focus-visible:opacity-100 ${pop ? "" : "opacity-0"}`}>
               <button aria-label="Assign members" title="Assign" onClick={() => setPop("assign")} className="rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-700">
                 <UserIcon className="h-3.5 w-3.5" />
               </button>
