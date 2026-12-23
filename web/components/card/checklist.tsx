@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useDndContext, useDroppable } from "@dnd-kit/core";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { useBoard, useChecklistItems } from "@/lib/store/board-store";
 import { addChecklistItem, deleteChecklist, deleteChecklistItem, renameChecklist, updateChecklistItem } from "@/lib/mutations/card";
 import type { Checklist, ChecklistItem } from "@/lib/types";
@@ -8,7 +11,8 @@ import { parseInline, inlineText } from "@/lib/inline-md";
 import { InlineEdit } from "@/components/inline-edit";
 import { InlineMarkdown } from "@/components/inline-markdown";
 import { Popover } from "@/components/popover";
-import { CheckSquareIcon, ClockIcon, UserIcon, XIcon } from "@/components/icons";
+import { CheckSquareIcon, ClockIcon, GripIcon, UserIcon, XIcon } from "@/components/icons";
+import { checklistDndId } from "./checklist-dnd";
 import { ChecklistInput } from "./checklist-input";
 import { ItemAssignees, ItemDuePicker, ItemMembersPicker, itemDueStyle } from "./checklist-item-meta";
 
@@ -19,9 +23,35 @@ function ChecklistItemRow({ item }: { item: ChecklistItem }) {
   const [pop, setPop] = useState<"assign" | "due" | null>(null);
   const due = itemDueStyle(item);
   const close = () => setPop(null);
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
+    id: item.id,
+    disabled: { draggable: editing || readOnly },
+  });
 
   return (
-    <li className="group flex items-start gap-2 rounded px-1 hover:bg-slate-100 dark:hover:bg-slate-800">
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      // mouse: drag from anywhere on the row except its controls; touch and keyboard: the handle
+      onMouseDown={(e) => {
+        if (!(e.target as HTMLElement).closest("input, textarea, button:not([data-grip])")) listeners?.onMouseDown?.(e);
+      }}
+      className={`group flex items-start gap-2 rounded px-1 hover:bg-slate-100 dark:hover:bg-slate-800 ${isDragging ? "opacity-40" : ""}`}
+    >
+      {readOnly ? null : (
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          {...attributes}
+          data-grip
+          aria-label="Move item"
+          onTouchStart={(e) => listeners?.onTouchStart?.(e)}
+          onKeyDown={(e) => listeners?.onKeyDown?.(e)}
+          className="-mr-1 flex h-7 w-4 shrink-0 cursor-grab touch-none items-center justify-center rounded text-slate-400 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
+        >
+          <GripIcon />
+        </button>
+      )}
       <input
         type="checkbox"
         checked={item.completed}
@@ -104,10 +134,13 @@ export function ChecklistBlock({ checklist }: { checklist: Checklist }) {
 
   const done = items.filter((i) => i.completed).length;
   const pct = items.length ? Math.round((done / items.length) * 100) : 0;
-  const shown = hideDone ? items.filter((i) => !i.completed) : items;
+  // a checked item being dragged in stays visible until it is dropped
+  const activeId = useDndContext().active?.id;
+  const shown = hideDone ? items.filter((i) => !i.completed || i.id === activeId) : items;
+  const { setNodeRef } = useDroppable({ id: checklistDndId(checklist.id), data: { empty: shown.length === 0 } });
 
   return (
-    <section className="mb-6">
+    <section ref={setNodeRef} className="mb-6">
       <div className="mb-2 flex items-center gap-2">
         <CheckSquareIcon className="h-5 w-5 text-slate-500" />
         <InlineEdit
@@ -135,11 +168,13 @@ export function ChecklistBlock({ checklist }: { checklist: Checklist }) {
           <div className={`h-full transition-all ${pct === 100 ? "bg-green-600" : "bg-trello"}`} style={{ width: `${pct}%` }} />
         </div>
       </div>
-      <ul className="space-y-0.5">
-        {shown.map((i) => (
-          <ChecklistItemRow key={i.id} item={i} />
-        ))}
-      </ul>
+      <SortableContext items={shown.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+        <ul className="space-y-0.5">
+          {shown.map((i) => (
+            <ChecklistItemRow key={i.id} item={i} />
+          ))}
+        </ul>
+      </SortableContext>
       {readOnly ? null : adding ? (
         <div className="mt-2 pl-7">
           <ChecklistInput

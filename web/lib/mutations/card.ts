@@ -140,6 +140,16 @@ export function updateChecklistItem(id: string, fields: Partial<Pick<ChecklistIt
   );
 }
 
+/** Persist an item move whose new checklist/position is already in the store (set during drag). */
+export function persistChecklistItemMove(id: string, original: Pick<ChecklistItem, "id" | "checklist_id" | "position">) {
+  const cur = boardState().checklistItems[id];
+  if (!cur) return Promise.resolve(false);
+  if (cur.checklist_id === original.checklist_id && cur.position === original.position) return Promise.resolve(true);
+  return mutate([], [upsert("checklist_items", original)], () =>
+    db().from("checklist_items").update({ checklist_id: cur.checklist_id, position: cur.position }).eq("id", id),
+  );
+}
+
 export function deleteChecklistItem(id: string) {
   const s = boardState();
   const before = s.checklistItems[id];

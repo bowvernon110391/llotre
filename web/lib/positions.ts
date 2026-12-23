@@ -22,3 +22,15 @@ export function keyBetween(before?: string | null, after?: string | null): strin
 export function keyAtIndex(sorted: { position: string }[], index: number): string {
   return keyBetween(sorted[index - 1]?.position, sorted[index]?.position);
 }
+
+/**
+ * Key for a drop at `index` among the *visible* rows, when `all` may also contain hidden ones
+ * (both sorted, moved row excluded): right after the visible row above, else right before the
+ * one below, else at the end. Hidden rows keep their order.
+ */
+export function keyAmongVisible(all: { id: string; position: string }[], visibleIds: string[], index: number): string {
+  const above = all.findIndex((r) => r.id === visibleIds[index - 1]);
+  if (above >= 0) return keyAtIndex(all, above + 1);
+  const below = all.findIndex((r) => r.id === visibleIds[index]);
+  return keyAtIndex(all, below >= 0 ? below : all.length);
+}

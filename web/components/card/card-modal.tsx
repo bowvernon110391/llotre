@@ -25,6 +25,7 @@ import {
 } from "@/components/icons";
 import { ChecklistAdder, CoverPicker, DatesPicker, LabelsPicker, MembersPicker, MovePicker } from "./pickers";
 import { ChecklistBlock } from "./checklist";
+import { ChecklistDnd } from "./checklist-dnd";
 import { CompleteToggle } from "./complete-toggle";
 import { ImageLightbox } from "@/components/image-lightbox";
 import { AttachmentsSection } from "./attachments-section";
@@ -274,9 +275,11 @@ export function CardModal({ cardId }: { cardId: string }) {
 
           <AttachmentsSection card={card} onAdd={() => fileRef.current?.click()} onView={(src, alt) => setZoomSrc({ src, alt })} />
 
-          {checklists.map((c) => (
-            <ChecklistBlock key={c.id} checklist={c} />
-          ))}
+          <ChecklistDnd>
+            {checklists.map((c) => (
+              <ChecklistBlock key={c.id} checklist={c} />
+            ))}
+          </ChecklistDnd>
 
           <CommentsSection cardId={card.id} onView={(src, alt) => setZoomSrc({ src, alt })} />
         </div>
