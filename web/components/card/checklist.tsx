@@ -16,6 +16,8 @@ import { checklistDndId } from "./checklist-dnd";
 import { ChecklistInput } from "./checklist-input";
 import { ItemAssignees, ItemDuePicker, ItemMembersPicker, itemDueStyle } from "./checklist-item-meta";
 
+const onControl = (e: React.SyntheticEvent) => !!(e.target as HTMLElement).closest("input, textarea, button");
+
 function ChecklistItemRow({ item }: { item: ChecklistItem }) {
   const me = useBoard((s) => s.me);
   const readOnly = useBoard((s) => s.readOnly);
@@ -32,22 +34,22 @@ function ChecklistItemRow({ item }: { item: ChecklistItem }) {
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      // mouse: drag from anywhere on the row except its controls; touch and keyboard: the handle
-      onMouseDown={(e) => {
-        if (!(e.target as HTMLElement).closest("input, textarea, button:not([data-grip])")) listeners?.onMouseDown?.(e);
-      }}
-      className={`group flex items-start gap-2 rounded px-1 hover:bg-slate-100 dark:hover:bg-slate-800 ${isDragging ? "opacity-40" : ""}`}
+      // drag from anywhere on the row except its controls (touch: long press)
+      onMouseDown={(e) => !onControl(e) && listeners?.onMouseDown?.(e)}
+      onTouchStart={(e) => !onControl(e) && listeners?.onTouchStart?.(e)}
+      className={`group relative flex items-start gap-2 rounded px-1 hover:bg-slate-100 dark:hover:bg-slate-800 ${
+        editing || readOnly ? "" : "pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
+      } ${isDragging ? "opacity-40" : ""}`}
     >
       {readOnly ? null : (
+        // keyboard only: takes no space and shows just while it has keyboard focus
         <button
           type="button"
           ref={setActivatorNodeRef}
           {...attributes}
-          data-grip
           aria-label="Move item"
-          onTouchStart={(e) => listeners?.onTouchStart?.(e)}
           onKeyDown={(e) => listeners?.onKeyDown?.(e)}
-          className="-mr-1 flex h-7 w-4 shrink-0 cursor-grab touch-none items-center justify-center rounded text-slate-400 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
+          className="pointer-events-none absolute -left-4 top-0 flex h-7 w-4 items-center justify-center rounded text-slate-400 opacity-0 focus-visible:opacity-100"
         >
           <GripIcon />
         </button>

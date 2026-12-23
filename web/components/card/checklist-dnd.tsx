@@ -66,8 +66,8 @@ export function ChecklistDnd({ children }: { children: React.ReactNode }) {
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    // touch only starts on the handle, so no long press is needed
-    useSensor(TouchSensor, { activationConstraint: { distance: 4 } }),
+    // long press, so a swipe still scrolls and a tap still edits
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: keyboardCoordinates,
       keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
@@ -207,7 +207,6 @@ function ItemPreview({ id }: { id: string }) {
   if (!item) return null;
   return (
     <div className="flex cursor-grabbing items-start gap-2 rounded bg-white px-1 shadow-lg ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
-      <span className="w-4 shrink-0" />
       <input type="checkbox" checked={item.completed} readOnly tabIndex={-1} className="mt-1.5 h-4 w-4 shrink-0" />
       <div className={`min-w-0 flex-1 py-1 text-sm ${item.completed ? "text-slate-500 line-through" : ""}`}>
         <InlineMarkdown text={item.text} me={me} />

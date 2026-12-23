@@ -580,7 +580,7 @@ Risks: decisions get buried in chat instead of on cards (card chips help); files
 Goal: reorder checklist items by dragging, like Trello, inside a checklist or into another checklist on the same card.
 
 **Decisions (user, 2026-12-23)**
-- Grab area: whole row with a mouse, grip handle on touch.
+- Grab area: whole row, no visible grip (changed after play-test, 2026-12-23). Mouse: drag; touch: long press (250 ms).
 - Scope: items only, within and between checklists of the same card. Not included: reordering whole checklists, moving items to another card (would leave `checklist_item_members.card_id` stale), dragging on the board tile (it only follows the new order).
 
 **No migration.** `checklist_items.position` already holds fractional keys, the existing trigger accepts a `checklist_id` change within the board, and updates are already broadcast. Assignees and due date stay with the item.
@@ -593,8 +593,8 @@ Goal: reorder checklist items by dragging, like Trello, inside a checklist or in
 - [ ] New `components/card/checklist-dnd.tsx`: one `DndContext` (with `id={useId()}`) around all checklists in `card-modal.tsx`, one `SortableContext` per checklist, and a drag preview.
 - [ ] Moving over another checklist makes room live. Empty checklists, and ones whose items are all hidden, accept drops.
 - [ ] Mouse: whole row, starts after 6 px so a click still edits. Checkbox, buttons, popovers and the text editor never start a drag; releasing a drag never opens the editor or follows a link.
-- [ ] Touch: handle only, always visible, `touch-action: none` on the handle so the rest of the row still scrolls the page.
-- [ ] Keyboard: focus the handle, Space to pick up, arrows to move, Space to drop. On desktop the handle shows on hover/focus.
+- [ ] Touch: long press on the row; a swipe still scrolls the page and a tap still edits.
+- [ ] Keyboard: Tab to the item's handle (visible only while focused), Space to pick up, arrows to move, Space to drop.
 - [ ] Escape cancels the drag and must not also close the card (`Modal` listens for Escape on `window`).
 - [ ] Off while that item is being edited, and in read-only admin peek.
 
