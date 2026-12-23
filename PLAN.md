@@ -575,7 +575,7 @@ Not in V1: DMs, global room, web push, sounds, read receipts, message search, th
 
 Risks: decisions get buried in chat instead of on cards (card chips help); files add to VPS disk and backup size (retention limits this only on boards that use it); cleared messages still exist in older backups; the floating button may still annoy phone users.
 
-### Phase 8 — Drag to reorder checklist items — PLANNED 2026-12-23, awaiting review
+### Phase 8 — Drag to reorder checklist items — built + DEPLOYED 2026-12-23 from `feature/checklist-dnd` (rollback image on the VPS: `llotre-web:pre-checklist-dnd`)
 
 Goal: reorder checklist items by dragging, like Trello, inside a checklist or into another checklist on the same card.
 
@@ -586,20 +586,20 @@ Goal: reorder checklist items by dragging, like Trello, inside a checklist or in
 **No migration.** `checklist_items.position` already holds fractional keys, the existing trigger accepts a `checklist_id` change within the board, and updates are already broadcast. Assignees and due date stay with the item.
 
 **A. Data**
-- [ ] `persistChecklistItemMove(id, original)` in `lib/mutations/card.ts`, following `persistCardMove`: one update of `checklist_id` + `position`, rollback on error, no write if nothing changed.
-- [ ] During a drag, hold remote changes to the dragged item with `beginWrite` / `endWrite`, as the board does. If the item or its target checklist is deleted remotely mid-drag, end the drag quietly.
+- [x] `persistChecklistItemMove(id, original)` in `lib/mutations/card.ts`, following `persistCardMove`: one update of `checklist_id` + `position`, rollback on error, no write if nothing changed.
+- [x] During a drag, hold remote changes to the dragged item with `beginWrite` / `endWrite`, as the board does. If the item or its target checklist is deleted remotely mid-drag, end the drag quietly (written, not tested).
 
 **B. Drag behaviour**
-- [ ] New `components/card/checklist-dnd.tsx`: one `DndContext` (with `id={useId()}`) around all checklists in `card-modal.tsx`, one `SortableContext` per checklist, and a drag preview.
-- [ ] Moving over another checklist makes room live. Empty checklists, and ones whose items are all hidden, accept drops.
-- [ ] Mouse: whole row, starts after 6 px so a click still edits. Checkbox, buttons, popovers and the text editor never start a drag; releasing a drag never opens the editor or follows a link.
-- [ ] Touch: long press on the row; a swipe still scrolls the page and a tap still edits.
-- [ ] Keyboard: Tab to the item's handle (visible only while focused), Space to pick up, arrows to move, Space to drop.
-- [ ] Escape cancels the drag and must not also close the card (`Modal` listens for Escape on `window`).
-- [ ] Off while that item is being edited, and in read-only admin peek.
+- [x] New `components/card/checklist-dnd.tsx`: one `DndContext` (with `id={useId()}`) around all checklists in `card-modal.tsx`, one `SortableContext` per checklist, and a drag preview.
+- [x] Moving over another checklist makes room live. Empty checklists, and ones whose items are all hidden, accept drops.
+- [x] Mouse: whole row, starts after 6 px so a click still edits. Checkbox, buttons, popovers and the text editor never start a drag; releasing a drag never opens the editor or follows a link.
+- [ ] Touch: long press on the row; a swipe still scrolls the page and a tap still edits (built; only simulated touch tested, needs a real phone).
+- [x] Keyboard: Tab to the item's handle (visible only while focused), Space to pick up, arrows to move, Space to drop.
+- [x] Escape cancels the drag and must not also close the card (`Modal` listens for Escape on `window`).
+- [x] Off while that item is being edited, and in read-only admin peek (admin peek not tested).
 
 **C. "Hide checked items"**
-- [ ] Position is calculated against the full list, not just the visible rows: the item lands directly after the visible item above it, or directly before the one below it when dropped at the top. Hidden items keep their order.
+- [x] Position is calculated against the full list, not just the visible rows: the item lands directly after the visible item above it, or directly before the one below it when dropped at the top. Hidden items keep their order.
 
 **D. Build order** (branch `feature/checklist-dnd`)
 1. Mutation
@@ -608,7 +608,7 @@ Goal: reorder checklist items by dragging, like Trello, inside a checklist or in
 4. Verify, then deploy: web only
 
 **E. Verify**
-- [ ] Lint, tsc, build.
+- [x] Lint, tsc, build.
 - [ ] Manual (user): reorder; move between checklists and into an empty one; order survives a reload; hide-checked on; Escape; click-to-edit, checkbox, links and popovers still work; phone scrolling and handle; a second browser sees the move live; assignees and due date are kept.
 
 Risks: whole-row mouse dragging means item text can't be selected by dragging over it (open the editor to select); if two people move the same item, the last drop wins.
