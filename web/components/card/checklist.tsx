@@ -38,7 +38,7 @@ function ChecklistItemRow({ item }: { item: ChecklistItem }) {
       onMouseDown={(e) => !onControl(e) && listeners?.onMouseDown?.(e)}
       onTouchStart={(e) => !onControl(e) && listeners?.onTouchStart?.(e)}
       className={`group relative flex items-start gap-2 rounded px-1 hover:bg-slate-100 dark:hover:bg-slate-800 ${
-        editing || readOnly ? "" : "pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
+        editing || readOnly ? "" : "cursor-pointer pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
       } ${isDragging ? "opacity-40" : ""}`}
     >
       {readOnly ? null : (
@@ -78,7 +78,7 @@ function ChecklistItemRow({ item }: { item: ChecklistItem }) {
             tabIndex={readOnly ? undefined : 0}
             onClick={() => !readOnly && setEditing(true)}
             onKeyDown={(e) => e.key === "Enter" && !readOnly && setEditing(true)}
-            className={`py-0.5 text-sm ${readOnly ? "" : "cursor-text"} ${item.completed ? "text-slate-500 line-through" : ""}`}
+            className={`py-0.5 text-sm ${item.completed ? "text-slate-500 line-through" : ""}`}
           >
             <InlineMarkdown text={item.text} me={me} />
           </div>
